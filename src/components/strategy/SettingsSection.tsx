@@ -114,7 +114,7 @@ export function SettingsSection({ id }: { id: string }) {
       setError("Max leverage must be between 1 and 20.");
       return;
     }
-    if (!model.trim()) {
+    if (!autopilot && !model.trim()) {
       setError("Model cannot be empty.");
       return;
     }
@@ -182,9 +182,9 @@ export function SettingsSection({ id }: { id: string }) {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <ROStat label="Decision frequency" value={humanInterval(cfg.decideIntervalSeconds)} />
           <ROStat label="Max leverage" value={cfg.maxLeverage != null ? `${cfg.maxLeverage}x` : "-"} />
-          <ROStat label="LLM provider" value={cfg.modelProvider || "-"} />
-          <ROStat label="Model" value={cfg.modelId || "-"} />
-          <ROStat label="LLM API key" value={cfg.llmApiKeyMasked || "not set"} />
+          <ROStat label="LLM provider" value={cfg.autopilotEnabled ? "— (unused)" : cfg.modelProvider || "-"} />
+          <ROStat label="Model" value={cfg.autopilotEnabled ? "— (unused)" : cfg.modelId || "-"} />
+          <ROStat label="LLM API key" value={cfg.autopilotEnabled ? "— (unused)" : cfg.llmApiKeyMasked || "not set"} />
           <ROStat
             label="Autopilot (no LLM)"
             value={
@@ -253,39 +253,43 @@ export function SettingsSection({ id }: { id: string }) {
               />
             </label>
 
-            <label className="block">
-              <span className="text-xs text-gray-500">LLM provider</span>
-              <select
-                value={provider}
-                onChange={(e) => {
-                  const prov = e.target.value;
-                  setProvider(prov);
-                  const defaults = MODEL_PRESETS[prov];
-                  if (defaults?.[0]) setModel(defaults[0]);
-                }}
-                className={`mt-1 w-full ${inputCls}`}
-              >
-                <option value="deepseek">DeepSeek</option>
-                <option value="openrouter">OpenRouter</option>
-                <option value="openai">OpenAI</option>
-                <option value="google">Google</option>
-              </select>
-            </label>
+            {!autopilot && (
+              <>
+                <label className="block">
+                  <span className="text-xs text-gray-500">LLM provider</span>
+                  <select
+                    value={provider}
+                    onChange={(e) => {
+                      const prov = e.target.value;
+                      setProvider(prov);
+                      const defaults = MODEL_PRESETS[prov];
+                      if (defaults?.[0]) setModel(defaults[0]);
+                    }}
+                    className={`mt-1 w-full ${inputCls}`}
+                  >
+                    <option value="deepseek">DeepSeek</option>
+                    <option value="openrouter">OpenRouter</option>
+                    <option value="openai">OpenAI</option>
+                    <option value="google">Google</option>
+                  </select>
+                </label>
 
-            <label className="block">
-              <span className="text-xs text-gray-500">Model</span>
-              <input
-                list="settings-model-presets"
-                value={model}
-                onChange={(e) => setModel(e.target.value)}
-                className={`mt-1 w-full ${inputCls}`}
-              />
-              <datalist id="settings-model-presets">
-                {models.map((m) => (
-                  <option key={m} value={m} />
-                ))}
-              </datalist>
-            </label>
+                <label className="block">
+                  <span className="text-xs text-gray-500">Model</span>
+                  <input
+                    list="settings-model-presets"
+                    value={model}
+                    onChange={(e) => setModel(e.target.value)}
+                    className={`mt-1 w-full ${inputCls}`}
+                  />
+                  <datalist id="settings-model-presets">
+                    {models.map((m) => (
+                      <option key={m} value={m} />
+                    ))}
+                  </datalist>
+                </label>
+              </>
+            )}
 
             <div className="block">
               <span className="text-xs text-gray-500">Autopilot (deterministic, no LLM)</span>
@@ -320,22 +324,24 @@ export function SettingsSection({ id }: { id: string }) {
               </span>
             </div>
 
-            <label className="block">
-              <span className="text-xs text-gray-500">LLM API key</span>
-              <input
-                type="password"
-                autoComplete="off"
-                value={apiKey}
-                onChange={(e) => setApiKey(e.target.value)}
-                placeholder={
-                  cfg.llmApiKeyMasked ? `${cfg.llmApiKeyMasked} — type to replace` : "not set — type to configure"
-                }
-                className={`mt-1 w-full ${inputCls}`}
-              />
-              <span className="text-[11px] text-gray-600 mt-1 block">
-                write-only — the stored key is never shown in full
-              </span>
-            </label>
+            {!autopilot && (
+              <label className="block">
+                <span className="text-xs text-gray-500">LLM API key</span>
+                <input
+                  type="password"
+                  autoComplete="off"
+                  value={apiKey}
+                  onChange={(e) => setApiKey(e.target.value)}
+                  placeholder={
+                    cfg.llmApiKeyMasked ? `${cfg.llmApiKeyMasked} — type to replace` : "not set — type to configure"
+                  }
+                  className={`mt-1 w-full ${inputCls}`}
+                />
+                <span className="text-[11px] text-gray-600 mt-1 block">
+                  write-only — the stored key is never shown in full
+                </span>
+              </label>
+            )}
 
             {/* Trade notifications: explicit per-strategy channel. No channel = off. */}
             <div className="block md:col-span-2">
