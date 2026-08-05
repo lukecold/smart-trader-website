@@ -694,6 +694,9 @@ export interface StrategyConfigView {
   // calibrated — the backend enforces fast < slow and 2..400 bounds.
   trendEmaFast: number | null;
   trendEmaSlow: number | null;
+  // Deterministic no-LLM autopilot (daily-label entries + engine exits).
+  autopilotEnabled: boolean | null;
+  autopilotRiskPct: number | null;
   // Candle configs as persisted (replicate prefill; not editable via update-config).
   candleConfigs: CandleConfig[] | null;
   // First characters + **** ("" when unset) — enough to recognize the key.
@@ -740,6 +743,8 @@ export interface UpdateStrategyConfigInput {
   symbol_groups?: SymbolGroupInput[];
   trend_ema_fast?: number;
   trend_ema_slow?: number;
+  autopilot_enabled?: boolean;
+  autopilot_risk_pct?: number;
 }
 
 // Whitelisted editable config (cadence, leverage, model). 403s for non-owners —

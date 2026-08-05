@@ -71,6 +71,8 @@ export function SettingsSection({ id }: { id: string }) {
   const [notifWebhook, setNotifWebhook] = useState("");
   const [notifToken, setNotifToken] = useState("");
   const [notifTarget, setNotifTarget] = useState("");
+  const [autopilot, setAutopilot] = useState(false);
+  const [autopilotRisk, setAutopilotRisk] = useState("1");
   const [error, setError] = useState("");
 
   // Model discovery for the provider currently selected in the form (hook must run
@@ -96,6 +98,8 @@ export function SettingsSection({ id }: { id: string }) {
     setNotifWebhook(notif?.webhookUrl ?? "");
     setNotifToken("");
     setNotifTarget(notif?.target ?? "");
+    setAutopilot(cfg.autopilotEnabled ?? false);
+    setAutopilotRisk(String((cfg.autopilotRiskPct ?? 0.01) * 100));
     setError("");
     setEditing(true);
   };
@@ -121,6 +125,17 @@ export function SettingsSection({ id }: { id: string }) {
     if (model.trim() !== cfg.modelId) input.model_id = model.trim();
     // The LLM key is write-only: send it only when the owner typed a new one.
     if (apiKey.trim()) input.api_key = apiKey.trim();
+
+    // Autopilot (deterministic, no-LLM) toggle + per-trade risk %.
+    const apRisk = Number(autopilotRisk) / 100;
+    if (autopilot !== (cfg.autopilotEnabled ?? false)) input.autopilot_enabled = autopilot;
+    if (apRisk !== (cfg.autopilotRiskPct ?? 0.01)) {
+      if (!(apRisk >= 0.001 && apRisk <= 0.2)) {
+        setError("Autopilot risk must be between 0.1% and 20%.");
+        return;
+      }
+      input.autopilot_risk_pct = apRisk;
+    }
 
     // Notification block — sent only when something in it changed. The Slack
     // token stays server-side when left blank (backend keeps the stored one).
@@ -170,6 +185,14 @@ export function SettingsSection({ id }: { id: string }) {
           <ROStat label="LLM provider" value={cfg.modelProvider || "-"} />
           <ROStat label="Model" value={cfg.modelId || "-"} />
           <ROStat label="LLM API key" value={cfg.llmApiKeyMasked || "not set"} />
+          <ROStat
+            label="Autopilot (no LLM)"
+            value={
+              cfg.autopilotEnabled
+                ? `on · ${((cfg.autopilotRiskPct ?? 0.01) * 100).toFixed(1)}% risk/trade`
+                : "off"
+            }
+          />
           <div>
             <div className="text-xs text-gray-500 mb-1">Notifications</div>
             {notif ? (
@@ -263,6 +286,39 @@ export function SettingsSection({ id }: { id: string }) {
                 ))}
               </datalist>
             </label>
+
+            <div className="block">
+              <span className="text-xs text-gray-500">Autopilot (deterministic, no LLM)</span>
+              <div className="mt-1 flex items-center gap-3">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={autopilot}
+                    onChange={(e) => setAutopilot(e.target.checked)}
+                    className="accent-blue-500 w-4 h-4"
+                  />
+                  <span className="text-sm text-gray-200">Enabled</span>
+                </label>
+                {autopilot && (
+                  <label className="flex items-center gap-1 text-sm text-gray-300">
+                    risk
+                    <input
+                      type="number"
+                      min={0.1}
+                      max={20}
+                      step={0.1}
+                      value={autopilotRisk}
+                      onChange={(e) => setAutopilotRisk(e.target.value)}
+                      className={`w-20 ${inputCls}`}
+                    />
+                    %/trade
+                  </label>
+                )}
+              </div>
+              <span className="text-[11px] text-gray-600 mt-1 block">
+                daily-trend entries with entry gates, engine-owned exits — the LLM is not called
+              </span>
+            </div>
 
             <label className="block">
               <span className="text-xs text-gray-500">LLM API key</span>
