@@ -59,6 +59,8 @@ export function CreateStrategy() {
     decideIntervalUnit: "min",
     promptText: "",
     templateId: "",
+    autopilot: false,
+    autopilotRisk: "1",
   });
 
   // Symbol list (the tag input editor is the shared SymbolTagInput component).
@@ -201,8 +203,12 @@ export function CreateStrategy() {
         decide_interval: decideSeconds,
         symbols: symbols,
         candle_configs: candleConfigs,
-        prompt_text: (opts?.promptText ?? form.promptText) || undefined,
+        prompt_text: form.autopilot ? undefined : (opts?.promptText ?? form.promptText) || undefined,
         template_id: form.templateId || undefined,
+        // Autopilot = deterministic label-following strategy; the LLM is never called.
+        risk_config: form.autopilot
+          ? { autopilot_enabled: true, autopilot_risk_pct: Number(form.autopilotRisk) / 100 }
+          : undefined,
         // Explicit asset class chosen for this strategy. The backend materializes the
         // typed instrument universe from it at creation (persisting structured
         // instruments) instead of inferring it from the exchange at runtime.
@@ -220,7 +226,7 @@ export function CreateStrategy() {
 
   // (handleSubmit is defined above)
 
-  const update = (field: string, value: string | number) =>
+  const update = (field: string, value: string | number | boolean) =>
     setForm((prev) => ({ ...prev, [field]: value }));
 
   // Broker → asset class. Crypto keeps the virtual/live toggle; equity brokers always
@@ -316,6 +322,53 @@ export function CreateStrategy() {
             </select>
           </Field>
 
+          <Field label="Decision engine">
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => update("autopilot", false)}
+                className={`px-3 py-2 rounded-lg text-sm border transition-colors ${
+                  !form.autopilot
+                    ? "bg-blue-600 border-blue-500 text-white"
+                    : "bg-gray-800 border-gray-700 text-gray-400 hover:text-gray-200"
+                }`}
+              >
+                LLM (prompt-driven)
+              </button>
+              <button
+                type="button"
+                onClick={() => update("autopilot", true)}
+                className={`px-3 py-2 rounded-lg text-sm border transition-colors ${
+                  form.autopilot
+                    ? "bg-blue-600 border-blue-500 text-white"
+                    : "bg-gray-800 border-gray-700 text-gray-400 hover:text-gray-200"
+                }`}
+              >
+                Autopilot (no LLM)
+              </button>
+            </div>
+            <span className="text-[11px] text-gray-600 mt-1 block">
+              Autopilot follows the committed daily trend with engine-owned entries,
+              gates and exits — no LLM calls, no prompt needed.
+            </span>
+          </Field>
+
+          {form.autopilot && (
+            <Field label="Risk per trade (%)">
+              <input
+                type="number"
+                min={0.1}
+                max={20}
+                step={0.1}
+                value={form.autopilotRisk}
+                onChange={(e) => update("autopilotRisk", e.target.value)}
+              />
+              <span className="text-[11px] text-gray-600 mt-1 block">
+                sized via the 2.5×ATR disaster stop; 1% is the validated default
+              </span>
+            </Field>
+          )}
+
           {/* Symbol tag input (shared editor — also used by the replicate modal) */}
           <div>
             <span className="text-sm text-gray-400 mb-2 block">Symbols</span>
@@ -330,7 +383,8 @@ export function CreateStrategy() {
           </div>
         </Section>
 
-        {/* LLM Config */}
+        {/* LLM Config — hidden in autopilot: the LLM is never called. */}
+        {!form.autopilot && (
         <Section title="LLM Model">
           <Field label="Provider">
             <select
@@ -377,6 +431,7 @@ export function CreateStrategy() {
             />
           </Field>
         </Section>
+        )}
 
         {/* Exchange / Broker Config */}
         <Section title="Broker / Exchange">
@@ -717,6 +772,7 @@ export function CreateStrategy() {
         </Section>
 
         {/* Strategy Prompt */}
+        {!form.autopilot && (
         <Section title="Strategy Prompt">
           {prompts && prompts.length > 0 && (
             <Field label="Template">
@@ -747,9 +803,10 @@ export function CreateStrategy() {
             />
           </Field>
         </Section>
+        )}
 
         <div className="flex gap-3">
-          {isCrypto && !isHyperliquid && (
+          {isCrypto && !isHyperliquid && !form.autopilot && (
             <button
               type="button"
               onClick={handleBacktestFirst}

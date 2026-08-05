@@ -258,5 +258,10 @@ export interface CreateStrategyInput {
     /** Explicit asset class ("crypto" | "equity"). The backend materializes the typed
      * instrument universe from it at creation instead of inferring it at runtime. */
     asset_class?: string;
+    /** Autopilot (deterministic no-LLM) mode: entries/exits owned by the engine. */
+    risk_config?: {
+      autopilot_enabled?: boolean;
+      autopilot_risk_pct?: number;
+    };
   };
 }
