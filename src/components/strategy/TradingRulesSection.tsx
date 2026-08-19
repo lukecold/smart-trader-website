@@ -145,6 +145,7 @@ export function TradingRulesSection({ id }: { id: string }) {
   const [groups, setGroups] = useState<EditGroup[]>([]);
   const [emaFast, setEmaFast] = useState("");
   const [emaSlow, setEmaSlow] = useState("");
+  const [wildcard, setWildcard] = useState(false);
   const [initial, setInitial] = useState<{
     symbols: string[];
     groups: EditGroup[];
@@ -176,6 +177,7 @@ export function TradingRulesSection({ id }: { id: string }) {
     setGroups(seedGroups);
     setEmaFast(seedFast);
     setEmaSlow(seedSlow);
+    setWildcard(cfg.symbolsWildcard ?? false);
     setInitial({ symbols: seedSymbols, groups: seedGroups, emaFast: seedFast, emaSlow: seedSlow });
     setError("");
     setEditing(true);
@@ -263,11 +265,13 @@ export function TradingRulesSection({ id }: { id: string }) {
     if (JSON.stringify(groups) !== JSON.stringify(initial.groups)) input.symbol_groups = outGroups;
     if (emaFast !== initial.emaFast) input.trend_ema_fast = fastN;
     if (emaSlow !== initial.emaSlow) input.trend_ema_slow = slowN;
+    if (wildcard !== (cfg.symbolsWildcard ?? false)) input.symbols_wildcard = wildcard;
     if (
       input.symbols === undefined &&
       input.symbol_groups === undefined &&
       input.trend_ema_fast === undefined &&
-      input.trend_ema_slow === undefined
+      input.trend_ema_slow === undefined &&
+      input.symbols_wildcard === undefined
     ) {
       setEditing(false);
       return;
@@ -324,13 +328,22 @@ export function TradingRulesSection({ id }: { id: string }) {
           </div>
           <div>
             <div className="text-xs text-gray-500 mb-1.5">Tradable symbols</div>
-            <div className="flex flex-wrap gap-1.5">
-              {(cfg.symbols ?? []).map((s) => (
-                <span key={s} className="bg-gray-800 text-gray-300 text-xs px-2 py-0.5 rounded-full">
-                  {s}
+            {cfg.symbolsWildcard ? (
+              <div className="text-sm text-gray-200">
+                <span className="bg-blue-900/40 text-blue-300 text-xs px-2 py-0.5 rounded-full">wildcard</span>
+                <span className="text-xs text-gray-500 ml-2">
+                  universe = open holdings + tickers named in research reports
                 </span>
-              ))}
-            </div>
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-1.5">
+                {(cfg.symbols ?? []).map((s) => (
+                  <span key={s} className="bg-gray-800 text-gray-300 text-xs px-2 py-0.5 rounded-full">
+                    {s}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
           <div>
             <div className="text-xs text-gray-500 mb-1">Trend signal</div>
@@ -342,7 +355,19 @@ export function TradingRulesSection({ id }: { id: string }) {
       ) : (
         <div className="space-y-4">
           <div>
-            <span className="text-xs text-gray-500">Tradable symbols</span>
+            <label className="flex items-center gap-2 cursor-pointer mb-2">
+              <input
+                type="checkbox"
+                checked={wildcard}
+                onChange={(e) => setWildcard(e.target.checked)}
+                className="accent-blue-500 w-4 h-4"
+              />
+              <span className="text-xs text-gray-300">
+                Wildcard universe — trade the current holdings plus tickers named in research
+                reports (the fixed list below becomes just the bootstrap fallback)
+              </span>
+            </label>
+            <span className="text-xs text-gray-500">Tradable symbols{wildcard ? " (fallback)" : ""}</span>
             <div className="mt-1">
               <SymbolTagInput
                 symbols={symbols}

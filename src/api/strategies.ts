@@ -697,6 +697,8 @@ export interface StrategyConfigView {
   // Deterministic no-LLM autopilot (daily-label entries + engine exits).
   autopilotEnabled: boolean | null;
   autopilotRiskPct: number | null;
+  // Research-driven dynamic universe (holdings + report-named tickers).
+  symbolsWildcard: boolean | null;
   // Candle configs as persisted (replicate prefill; not editable via update-config).
   candleConfigs: CandleConfig[] | null;
   // First characters + **** ("" when unset) — enough to recognize the key.
@@ -745,6 +747,7 @@ export interface UpdateStrategyConfigInput {
   trend_ema_slow?: number;
   autopilot_enabled?: boolean;
   autopilot_risk_pct?: number;
+  symbols_wildcard?: boolean;
 }
 
 // Whitelisted editable config (cadence, leverage, model). 403s for non-owners —
