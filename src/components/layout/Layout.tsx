@@ -41,8 +41,11 @@ export function Layout() {
       <aside
         className={cn(
           "w-64 bg-gray-900 border-r border-gray-800 flex flex-col overflow-y-auto",
-          // Mobile drawer positioning + animation
-          "fixed inset-y-0 left-0 z-40 h-screen transition-transform duration-200 ease-in-out",
+          // Mobile drawer positioning + animation.
+          // h-dvh (not h-screen): 100vh on mobile Safari/Chrome includes the
+          // area behind the browser toolbar, which pushes the bottom auth
+          // section (Login button) under the toolbar and makes it untappable.
+          "fixed inset-y-0 left-0 z-40 h-dvh transition-transform duration-200 ease-in-out",
           sidebarOpen ? "translate-x-0" : "-translate-x-full",
           // Desktop overrides: back to persistent sticky sidebar
           "md:sticky md:top-0 md:z-auto md:translate-x-0"
