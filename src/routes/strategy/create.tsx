@@ -42,7 +42,7 @@ export function CreateStrategy() {
     strategyName: "",
     strategyType: "PromptBasedStrategy",
     provider: "deepseek",
-    modelId: "deepseek-v4-pro",
+    modelId: MODEL_PRESETS.deepseek[0],
     apiKey: "",
     exchangeId: "binance",
     exchangeApiKey: "",
@@ -414,7 +414,7 @@ export function CreateStrategy() {
                 update("modelId", e.target.value);
               }}
               required
-              placeholder="deepseek-v4-pro"
+              placeholder="model id"
             />
             <datalist id="model-presets">
               {modelOptions.map((m) => (

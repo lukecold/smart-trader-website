@@ -5,6 +5,7 @@ import {
   useStrategyConfig,
   useUpdateStrategyConfig,
 } from "@/api/strategies";
+import { MODEL_PRESETS } from "@/lib/models";
 
 // Owner-only strategy settings: decision frequency, max leverage, LLM
 // provider/model + api key, and the trade-notification channel (Discord /
@@ -22,18 +23,6 @@ const INTERVAL_UNITS: Record<string, { label: string; seconds: number }> = {
   day: { label: "Days", seconds: 86400 },
 };
 const UNIT_ORDER = ["day", "hour", "min", "sec"];
-
-const MODEL_PRESETS: Record<string, string[]> = {
-  deepseek: ["deepseek-v4-pro", "deepseek-v4-flash"],
-  openai: ["gpt-4o", "gpt-4o-mini", "o3-mini", "o1-mini"],
-  openrouter: [
-    "deepseek/deepseek-r1",
-    "meta-llama/llama-3.3-70b-instruct",
-    "anthropic/claude-3-5-sonnet",
-    "google/gemini-2.0-flash-001",
-  ],
-  google: ["gemini-2.0-flash-001", "gemini-2.0-flash-thinking-exp", "gemini-1.5-pro"],
-};
 
 // Largest whole unit that divides the interval evenly (600s → 10 min, 3600s → 1 hour).
 function secondsToParts(sec: number): { value: number; unit: string } {
@@ -66,6 +55,7 @@ export function SettingsSection({ id }: { id: string }) {
   const [leverage, setLeverage] = useState("");
   const [provider, setProvider] = useState("");
   const [model, setModel] = useState("");
+  const [customModel, setCustomModel] = useState(false);
   const [apiKey, setApiKey] = useState("");
   const [notifChannel, setNotifChannel] = useState("");
   const [notifWebhook, setNotifWebhook] = useState("");
@@ -93,6 +83,7 @@ export function SettingsSection({ id }: { id: string }) {
     setLeverage(cfg.maxLeverage != null ? String(cfg.maxLeverage) : "");
     setProvider(cfg.modelProvider ?? "deepseek");
     setModel(cfg.modelId ?? "");
+    setCustomModel(false);
     setApiKey("");
     setNotifChannel(notif?.channel ?? "");
     setNotifWebhook(notif?.webhookUrl ?? "");
@@ -262,6 +253,7 @@ export function SettingsSection({ id }: { id: string }) {
                     onChange={(e) => {
                       const prov = e.target.value;
                       setProvider(prov);
+                      setCustomModel(false);
                       const defaults = MODEL_PRESETS[prov];
                       if (defaults?.[0]) setModel(defaults[0]);
                     }}
@@ -274,20 +266,44 @@ export function SettingsSection({ id }: { id: string }) {
                   </select>
                 </label>
 
-                <label className="block">
-                  <span className="text-xs text-gray-500">Model</span>
-                  <input
-                    list="settings-model-presets"
-                    value={model}
-                    onChange={(e) => setModel(e.target.value)}
+                <div className="block">
+                  <label htmlFor={`settings-model-${id}`} className="text-xs text-gray-500">Model</label>
+                  <select
+                    id={`settings-model-${id}`}
+                    value={customModel || !models.includes(model) ? "" : model}
+                    onChange={(e) => {
+                      const selected = e.target.value;
+                      setCustomModel(selected === "");
+                      if (selected) setModel(selected);
+                    }}
                     className={`mt-1 w-full ${inputCls}`}
-                  />
-                  <datalist id="settings-model-presets">
+                  >
                     {models.map((m) => (
-                      <option key={m} value={m} />
+                      <option key={m} value={m}>
+                        {provider === "deepseek" && m === "deepseek-flash"
+                          ? "DeepSeek V4.1 Flash (deepseek-flash)"
+                          : m}
+                      </option>
                     ))}
-                  </datalist>
-                </label>
+                    <option value="">Custom model ID…</option>
+                  </select>
+                  {(customModel || !models.includes(model)) && (
+                    <input
+                      aria-label="Custom model ID"
+                      value={model}
+                      onChange={(e) => {
+                        setCustomModel(true);
+                        setModel(e.target.value);
+                      }}
+                      placeholder="Enter a model ID"
+                      className={`mt-1 w-full ${inputCls}`}
+                    />
+                  )}
+                  <span className="mt-1 block text-xs text-gray-500">
+                    Choose a suggested model or enter a custom model ID.
+                    {provider === "deepseek" && " DeepSeek V4.1 Flash uses deepseek-flash."}
+                  </span>
+                </div>
               </>
             )}
 

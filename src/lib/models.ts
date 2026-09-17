@@ -1,4 +1,4 @@
-// Shared LLM provider registry used by the create form and the replicate modal.
+// Shared LLM provider registry used by create, settings, and replicate forms.
 // The provider list mirrors the backend's composer providers (getBaseURL); the
 // presets are only a fallback while the live /strategies/models list loads.
 
@@ -16,7 +16,8 @@ export const LLM_PROVIDERS: LLMProviderOption[] = [
 ];
 
 export const MODEL_PRESETS: Record<string, string[]> = {
-  deepseek: ["deepseek-v4-pro", "deepseek-v4-flash"],
+  // DeepSeek V4.1 Flash uses the API ID deepseek-flash.
+  deepseek: ["deepseek-flash", "deepseek-v4-pro"],
   openai: ["gpt-4o", "gpt-4o-mini", "o3-mini", "o1-mini"],
   openrouter: [
     "deepseek/deepseek-r1",
