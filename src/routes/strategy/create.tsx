@@ -9,6 +9,7 @@ import type { AssetClass } from "@/lib/brokers";
 import { StandaloneBacktestPanel } from "@/components/strategy/StandaloneBacktestPanel";
 import { BinanceOnboardingWizard } from "@/components/strategy/BinanceOnboardingWizard";
 import { SymbolTagInput } from "@/components/strategy/SymbolTagInput";
+import { formatSymbols, symbolRegime } from "@/lib/symbols";
 
 const DEFAULT_CANDLE_CONFIGS: CandleConfig[] = [
   { interval: "1h", limit: 168 },
@@ -64,7 +65,7 @@ export function CreateStrategy() {
   });
 
   // Symbol list (the tag input editor is the shared SymbolTagInput component).
-  const [symbols, setSymbols] = useState<string[]>(["BTC-USDT"]);
+  const [symbols, setSymbols] = useState<string[]>(["BTC/USDT"]);
 
   // Candle config state
   const [candleConfigs, setCandleConfigs] = useState<CandleConfig[]>(DEFAULT_CANDLE_CONFIGS);
@@ -201,7 +202,7 @@ export function CreateStrategy() {
         max_leverage: isEquity ? 1 : form.maxLeverage,
         max_positions: form.maxPositions,
         decide_interval: decideSeconds,
-        symbols: symbols,
+        symbols: formatSymbols(symbols, assetClass, form.exchangeId),
         candle_configs: candleConfigs,
         prompt_text: form.autopilot ? undefined : (opts?.promptText ?? form.promptText) || undefined,
         template_id: form.templateId || undefined,
@@ -274,9 +275,12 @@ export function CreateStrategy() {
     // The backtest panel runs on Binance crypto paper data — close it if it was open
     // when moving to an equity broker (its symbols/config no longer apply).
     if (nextAsset === "equity") setShowBacktest(false);
-    // BTC-USDT and AAPL aren't interchangeable — reset presets when the asset class flips.
-    if (nextAsset !== prevAsset) {
-      setSymbols(nextAsset === "equity" ? ["AAPL"] : ["BTC-USDT"]);
+    // Symbols do not carry across naming regimes — Binance pairs, Hyperliquid native
+    // coins, equity tickers — so reset the list when the regime changes, not only
+    // when the asset class flips (Binance → Hyperliquid kept an untradeable BTC/USDT).
+    const nextRegime = symbolRegime(nextAsset, id);
+    if (nextRegime !== symbolRegime(prevAsset, form.exchangeId)) {
+      setSymbols(nextRegime === "equity" ? ["AAPL"] : nextRegime === "coin" ? ["BTC"] : ["BTC/USDT"]);
     }
   };
 
@@ -506,7 +510,7 @@ export function CreateStrategy() {
               </p>
               <p>
                 Perps only, margined in USDC. Tickers are the native perp names (BTC, ETH, SOL) —
-                use the search, no "-USDT" suffix. Credentials come from the server environment,
+                use the search, no "/USDT" suffix. Credentials come from the server environment,
                 not this form.
               </p>
             </div>

@@ -8,6 +8,7 @@ import {
   useStrategyConfig,
 } from "@/api/strategies";
 import { LLM_PROVIDERS, MODEL_PRESETS } from "@/lib/models";
+import { formatSymbols } from "@/lib/symbols";
 import {
   BROKERS,
   assetClassOf,
@@ -220,9 +221,10 @@ export function ReplicateModal({
   const capitalNum = Number(initialCapital);
 
   const sourceSymbols = config?.symbols ?? null;
+  const submittedSymbols = formatSymbols(symbols, assetClass, exchangeId);
   const symbolsChanged =
     sourceSymbols != null &&
-    JSON.stringify([...symbols].sort()) !== JSON.stringify([...sourceSymbols].sort());
+    JSON.stringify([...submittedSymbols].sort()) !== JSON.stringify([...sourceSymbols].sort());
 
   const notif = config?.notification ?? null;
   const notifChannelChanged = notifChannel !== (notif?.channel ?? "");
@@ -310,7 +312,7 @@ export function ReplicateModal({
         (marketType !== (config?.marketType ?? "swap") || exchangeChanged)
           ? { market_type: marketType }
           : {}),
-        ...(symbolsChanged && symbols.length > 0 ? { symbols } : {}),
+        ...(symbolsChanged && submittedSymbols.length > 0 ? { symbols: submittedSymbols } : {}),
         ...(candlesTouched ? { candle_configs: candleConfigs } : {}),
         // Equity brokers run unleveraged (the create form sends max_leverage 1).
         ...(!isCrypto && exchangeChanged

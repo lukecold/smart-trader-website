@@ -37,3 +37,5 @@ pnpm-debug.log*
 
 # ignore node_modules whether dir or symlink
 node_modules
+test-results/
+playwright-report/

@@ -35,8 +35,8 @@ export const brokerLabel = (id: string): string =>
   BROKERS.find((b) => b.id === id)?.label ?? id;
 
 export const POPULAR_SYMBOLS_CRYPTO = [
-  "BTC-USDT", "ETH-USDT", "SOL-USDT", "BNB-USDT",
-  "XRP-USDT", "DOGE-USDT", "ADA-USDT", "AVAX-USDT",
+  "BTC/USDT", "ETH/USDT", "SOL/USDT", "BNB/USDT",
+  "XRP/USDT", "DOGE/USDT", "ADA/USDT", "AVAX/USDT",
 ];
 // Hyperliquid perps are native coin names (no pair suffix).
 export const POPULAR_SYMBOLS_HYPERLIQUID = [

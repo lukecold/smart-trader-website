@@ -9,9 +9,11 @@ import {
   type UpdateStrategyConfigInput,
 } from "@/api/strategies";
 import { SymbolTagInput } from "@/components/strategy/SymbolTagInput";
+import { formatSymbol, formatSymbols } from "@/lib/symbols";
 import {
   assetClassOf,
   POPULAR_SYMBOLS_CRYPTO,
+  POPULAR_SYMBOLS_HYPERLIQUID,
   POPULAR_SYMBOLS_EQUITY,
   type AssetClass,
 } from "@/lib/brokers";
@@ -131,8 +133,8 @@ function fmtRule(v: number | boolean, fmt: Fmt): string {
 }
 
 // The ticker editors (tradable symbols + per-group lists) are the shared
-// search-enabled SymbolTagInput — seeded chips render as-is (no re-validation),
-// so tickers outside the broker's search universe (e.g. OTC names) are kept.
+// search-enabled SymbolTagInput. Existing symbols are formatted without checking
+// search membership, so tickers outside that universe (e.g. OTC names) are kept.
 
 export function TradingRulesSection({ id }: { id: string }) {
   const { data: dash } = useDashboard();
@@ -166,11 +168,18 @@ export function TradingRulesSection({ id }: { id: string }) {
       : assetClassOf(exchangeId);
   const marketType = cfg.marketType ?? "swap";
   const popularSymbols =
-    assetClass === "equity" ? POPULAR_SYMBOLS_EQUITY : POPULAR_SYMBOLS_CRYPTO;
+    assetClass === "equity" ? POPULAR_SYMBOLS_EQUITY
+      : exchangeId === "hyperliquid" ? POPULAR_SYMBOLS_HYPERLIQUID : POPULAR_SYMBOLS_CRYPTO;
 
   const startEdit = () => {
-    const seedSymbols = cfg.symbols ?? [];
-    const seedGroups = (cfg.symbolGroups ?? []).map(toEditGroup);
+    // Seed in the editor's display form (the tag input emits formatted lists), so a
+    // net-zero edit compares equal to `initial` and sends nothing — any symbols or
+    // symbol_groups field in the payload restarts a running strategy.
+    const seedSymbols = formatSymbols(cfg.symbols ?? [], assetClass, exchangeId);
+    const seedGroups = (cfg.symbolGroups ?? []).map(toEditGroup).map((g) => ({
+      ...g,
+      symbols: formatSymbols(g.symbols, assetClass, exchangeId),
+    }));
     const seedFast = String(cfg.trendEmaFast ?? 20);
     const seedSlow = String(cfg.trendEmaSlow ?? 50);
     setSymbols(seedSymbols);
@@ -190,7 +199,7 @@ export function TradingRulesSection({ id }: { id: string }) {
   const removeGroup = (i: number) => setGroups((gs) => gs.filter((_, idx) => idx !== i));
 
   const save = () => {
-    const syms = symbols.map((s) => s.trim().toUpperCase()).filter(Boolean);
+    const syms = formatSymbols(symbols, assetClass, exchangeId);
     if (syms.length === 0) {
       setError("Tradable symbols cannot be empty.");
       return;
@@ -211,7 +220,7 @@ export function TradingRulesSection({ id }: { id: string }) {
         return;
       }
       seenName.add(name.toLowerCase());
-      const gsyms = g.symbols.map((s) => s.trim().toUpperCase()).filter(Boolean);
+      const gsyms = formatSymbols(g.symbols, assetClass, exchangeId, "compact");
       if (gsyms.length === 0) {
         setError(`Group "${name}" has no tickers.`);
         return;
@@ -220,7 +229,7 @@ export function TradingRulesSection({ id }: { id: string }) {
         const n = normSym(s);
         const other = seenSym.get(n);
         if (other) {
-          setError(`${s} is in two groups ("${other}" and "${name}").`);
+          setError(`${formatSymbol(s, assetClass, exchangeId)} is in two groups ("${other}" and "${name}").`);
           return;
         }
         seenSym.set(n, name);
@@ -315,7 +324,7 @@ export function TradingRulesSection({ id }: { id: string }) {
                     <div className="flex flex-wrap gap-1.5">
                       {g.symbols.map((s) => (
                         <span key={s} className="bg-gray-800 text-gray-300 text-xs px-2 py-0.5 rounded-full">
-                          {s}
+                          {formatSymbol(s, assetClass, exchangeId)}
                         </span>
                       ))}
                     </div>
@@ -339,7 +348,7 @@ export function TradingRulesSection({ id }: { id: string }) {
               <div className="flex flex-wrap gap-1.5">
                 {(cfg.symbols ?? []).map((s) => (
                   <span key={s} className="bg-gray-800 text-gray-300 text-xs px-2 py-0.5 rounded-full">
-                    {s}
+                    {formatSymbol(s, assetClass, exchangeId)}
                   </span>
                 ))}
               </div>
@@ -407,6 +416,7 @@ export function TradingRulesSection({ id }: { id: string }) {
                   </div>
                   <SymbolTagInput
                     symbols={g.symbols}
+                    inputLabel="Volatility group symbol"
                     onChange={(v) => updateGroup(i, { symbols: v })}
                     exchangeId={exchangeId}
                     assetClass={assetClass}

@@ -3,6 +3,7 @@ import { useInstrumentSearch } from "@/api/strategies";
 import type { InstrumentMatch } from "@/api/strategies";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import type { AssetClass } from "@/lib/brokers";
+import { formatSymbol, formatSymbols, looksLikeCryptoPair, symbolRegime } from "@/lib/symbols";
 
 // invalidSymbolReason returns the guard message for a ticker the SELECTED broker
 // cannot trade, or null when it passes. Shared by the tag input's add guard and
@@ -12,12 +13,20 @@ export function invalidSymbolReason(
   assetClass: AssetClass,
   exchangeId: string
 ): string | null {
-  const s = sym.trim().toUpperCase().replace(/\s/g, "");
+  // Trim only: internal whitespace is meaningful for an equity ticker ("BRK B"),
+  // and looksLikeCryptoPair ignores whitespace when detecting a pair anyway.
+  const s = sym.trim().toUpperCase();
   if (!s) return null;
   // Asset-class guard: equity brokers take plain tickers (AAPL), not crypto pairs
   // (BTC-USDT). Block the obvious mismatch so it never reaches the backend.
-  if (assetClass === "equity" && /[-/:]/.test(s)) {
+  if (assetClass === "equity" && looksLikeCryptoPair(s)) {
     return `"${s}" looks like a crypto pair — equity brokers use plain tickers (e.g. AAPL).`;
+  }
+  // Hyperliquid perps are native coin names (BTC, HYPE); a pair spelling cannot be
+  // routed — the backend strips separators and finds no such perp. Same rule as the
+  // server's validateBrokerSymbols, so create/replicate never contradict the picker.
+  if (assetClass === "crypto" && exchangeId === "hyperliquid" && looksLikeCryptoPair(s)) {
+    return `"${s}" looks like a pair — Hyperliquid perps use native coin names (e.g. BTC, HYPE).`;
   }
   // Non-US tickers carry an exchange suffix (1211.HK, 8058.TSEJ, 005930.KR, HSBA.L, ...);
   // only IBKR routes non-US markets — Alpaca/TradeStation/Schwab are US-only.
@@ -30,8 +39,8 @@ export function invalidSymbolReason(
 // SymbolTagInput is the shared ticker editor: popular presets, a tag input with
 // debounced search of the SELECTED broker's universe (dropdown with pending /
 // unavailable / no-matches states and full keyboard nav), and the asset-class
-// guards. Used by the create form and the replicate modal. Behavior mirrors the
-// original create-form implementation exactly.
+// guards. Shared by creation, replication, and trading-rule editors, with one
+// display format applied to suggestions, tags, additions, and duplicates.
 export function SymbolTagInput({
   symbols,
   onChange,
@@ -39,6 +48,7 @@ export function SymbolTagInput({
   assetClass,
   marketType,
   popularSymbols,
+  inputLabel = "Tradable symbol",
   tagBoxClassName,
 }: {
   symbols: string[];
@@ -48,10 +58,14 @@ export function SymbolTagInput({
   // Binance market type for crypto search ("swap" | "spot"); ignored for equities.
   marketType: string;
   popularSymbols: string[];
+  inputLabel?: string;
   // Optional override for the tag box container (the replicate modal matches its
   // own darker input styling).
   tagBoxClassName?: string;
 }) {
+  const format = (symbol: string) => formatSymbol(symbol, assetClass, exchangeId);
+  const selectedSymbols = formatSymbols(symbols, assetClass, exchangeId);
+  const presets = formatSymbols(popularSymbols, assetClass, exchangeId);
   const [symbolInput, setSymbolInput] = useState("");
   const [symbolError, setSymbolError] = useState("");
   // One-shot notice for a duplicate add (used to silently clear the input). Shows
@@ -72,7 +86,10 @@ export function SymbolTagInput({
     isFetching: symbolSearching,
     isError: symbolSearchFailed,
   } = useInstrumentSearch(
-    debouncedSymbolQuery,
+    // Binance search matches compact pair keys, so "UNI/USDT" queries as "UNIUSDT".
+    symbolRegime(assetClass, exchangeId) === "pair"
+      ? formatSymbol(debouncedSymbolQuery, assetClass, exchangeId, "compact")
+      : debouncedSymbolQuery,
     assetClass,
     assetClass === "crypto" ? marketType : "swap",
     exchangeId
@@ -109,7 +126,7 @@ export function SymbolTagInput({
   }, [exchangeId, assetClass]);
 
   const addSymbol = (sym: string) => {
-    const s = sym.trim().toUpperCase().replace(/\s/g, "");
+    const s = format(sym);
     if (!s) {
       setSymbolInput("");
       return;
@@ -120,30 +137,31 @@ export function SymbolTagInput({
       return;
     }
     setSymbolError("");
-    if (symbols.includes(s)) {
+    if (selectedSymbols.includes(s)) {
       // Duplicate add: keep the no-op, but say so instead of silently clearing.
       setSymbolHint(`${s} is already in the list`);
       setSymbolInput("");
       return;
     }
     setSymbolHint("");
-    onChange([...symbols, s]);
+    onChange([...selectedSymbols, s]);
     setSymbolInput("");
   };
 
-  const removeSymbol = (sym: string) =>
-    onChange(symbols.filter((s) => s !== sym));
+  const removeSymbol = (sym: string) => {
+    const target = format(sym);
+    onChange(selectedSymbols.filter((s) => s !== target));
+  };
 
   const togglePopularSymbol = (sym: string) => {
-    if (symbols.includes(sym)) {
+    if (selectedSymbols.includes(format(sym))) {
       removeSymbol(sym);
     } else {
-      onChange([...symbols, sym]);
+      addSymbol(sym);
     }
   };
 
-  // Pick a search match: commit its display form (symbol+suffix) and keep focus
-  // for the next symbol.
+  // Pick a search match: addSymbol applies this field's format before committing.
   const pickSymbolMatch = (m: InstrumentMatch) => {
     addSymbol(m.display);
     setSymbolInput("");
@@ -154,6 +172,7 @@ export function SymbolTagInput({
   const handleSymbolKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (symbolDropdownOpen && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
       e.preventDefault();
+      if (symbolSearchPending || symbolSearchUnavailable) return;
       setSymbolHighlight((h) => {
         const next = e.key === "ArrowDown" ? h + 1 : h - 1;
         return Math.max(-1, Math.min(next, symbolMatches.length - 1));
@@ -167,13 +186,13 @@ export function SymbolTagInput({
     }
     if (e.key === "Enter" || e.key === ",") {
       e.preventDefault();
-      if (e.key === "Enter" && symbolDropdownOpen && symbolHighlight >= 0 && symbolMatches[symbolHighlight]) {
+      if (e.key === "Enter" && symbolDropdownOpen && !symbolSearchPending && !symbolSearchUnavailable && symbolHighlight >= 0 && symbolMatches[symbolHighlight]) {
         pickSymbolMatch(symbolMatches[symbolHighlight]);
       } else {
         addSymbol(symbolInput);
       }
-    } else if (e.key === "Backspace" && symbolInput === "" && symbols.length > 0) {
-      onChange(symbols.slice(0, -1));
+    } else if (e.key === "Backspace" && symbolInput === "" && selectedSymbols.length > 0) {
+      onChange(selectedSymbols.slice(0, -1));
     }
   };
 
@@ -182,13 +201,13 @@ export function SymbolTagInput({
       {/* Popular presets (omitted when a caller passes none, e.g. group editors) */}
       {popularSymbols.length > 0 && (
         <div className="flex flex-wrap gap-1.5 mb-2">
-          {popularSymbols.map((sym) => (
+          {presets.map((sym) => (
             <button
               key={sym}
               type="button"
               onClick={() => togglePopularSymbol(sym)}
               className={`text-xs px-2 py-1 rounded-full border transition-colors ${
-                symbols.includes(sym)
+                selectedSymbols.includes(sym)
                   ? "border-blue-500 bg-blue-500/20 text-blue-300"
                   : "border-gray-700 bg-gray-800 text-gray-400 hover:border-gray-500"
               }`}
@@ -207,7 +226,7 @@ export function SymbolTagInput({
           }
           onClick={() => symbolInputRef.current?.focus()}
         >
-          {symbols.map((sym) => (
+          {selectedSymbols.map((sym) => (
             <span
               key={sym}
               className="flex items-center gap-1 bg-blue-500/20 text-blue-300 text-xs px-2 py-0.5 rounded-full"
@@ -215,6 +234,7 @@ export function SymbolTagInput({
               {sym}
               <button
                 type="button"
+                aria-label={`Remove ${sym}`}
                 onClick={(e) => { e.stopPropagation(); removeSymbol(sym); }}
                 className="hover:text-white leading-none"
               >
@@ -224,9 +244,11 @@ export function SymbolTagInput({
           ))}
           <input
             ref={symbolInputRef}
+            aria-label={inputLabel}
             value={symbolInput}
             onChange={(e) => {
               setSymbolInput(e.target.value);
+              setSymbolHighlight(-1);
               setSymbolHint(""); // a duplicate hint lives only until the next keystroke
             }}
             onKeyDown={handleSymbolKeyDown}
@@ -267,7 +289,7 @@ export function SymbolTagInput({
                     i === symbolHighlight ? "bg-gray-800" : "hover:bg-gray-800/60"
                   }`}
                 >
-                  <span className="font-semibold text-white">{m.display}</span>
+                  <span className="font-semibold text-white">{format(m.display)}</span>
                   <span className="truncate text-gray-400">{m.name}</span>
                   <span className="ml-auto shrink-0 rounded bg-gray-700 px-1.5 py-0.5 text-[10px] uppercase text-gray-500">
                     {m.exchange}
