@@ -548,7 +548,11 @@ function HoldingsSection({ id }: { id: string }) {
     setClosingSymbol(symbol);
     closeMutation.mutate(
       { id, symbol },
-      { onSettled: () => setClosingSymbol(null) }
+      {
+        // e.g. "not confirmed … it may still fill": the user must see it before acting.
+        onError: (e) => window.alert((e as Error).message),
+        onSettled: () => setClosingSymbol(null),
+      }
     );
   };
 
@@ -1098,7 +1102,10 @@ function ChatSection({ id }: { id: string }) {
     withAuth(() =>
       updatePrompt.mutate(
         { id, prompt: text.trim(), note: "AI improvement" },
-        { onSuccess: () => setProposedPrompt(null) }
+        {
+          onSuccess: () => setProposedPrompt(null),
+          onError: (e) => window.alert((e as Error).message),
+        }
       )
     );
   };

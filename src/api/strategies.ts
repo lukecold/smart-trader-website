@@ -271,13 +271,26 @@ export function useEquityCurve(id: string) {
   });
 }
 
+// These mutations, like useRenameStrategy, must read the envelope: the API returns
+// business errors (a refused stop, an unconfirmed close, a non-owner) as HTTP 200 with
+// a non-zero `code`. They refresh on any outcome: a stop that failed to record, or a
+// close that only partly filled, still changed the strategy.
+function assertOk(res: { code: number; msg?: string }, fallback: string) {
+  if (res.code !== 0) {
+    throw new Error(res.msg || fallback);
+  }
+}
+
 export function useStopStrategy() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      await api.post(`/strategies/stop?id=${id}`);
+      assertOk(await api.post(`/strategies/stop?id=${id}`), "Failed to stop strategy");
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: KEYS.list }),
+    onSettled: () => Promise.all([
+      qc.invalidateQueries({ queryKey: KEYS.list }),
+      qc.invalidateQueries({ queryKey: KEYS.dashboard }),
+    ]),
   });
 }
 
@@ -285,9 +298,12 @@ export function useDeleteStrategy() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      await api.delete(`/strategies/delete?id=${id}`);
+      assertOk(await api.delete(`/strategies/delete?id=${id}`), "Failed to delete strategy");
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: KEYS.list }),
+    onSettled: () => Promise.all([
+      qc.invalidateQueries({ queryKey: KEYS.list }),
+      qc.invalidateQueries({ queryKey: KEYS.dashboard }),
+    ]),
   });
 }
 
@@ -295,9 +311,12 @@ export function useRestartStrategy() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      await api.post(`/strategies/restart?id=${id}`);
+      assertOk(await api.post(`/strategies/restart?id=${id}`), "Failed to restart strategy");
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: KEYS.list }),
+    onSettled: () => Promise.all([
+      qc.invalidateQueries({ queryKey: KEYS.list }),
+      qc.invalidateQueries({ queryKey: KEYS.dashboard }),
+    ]),
   });
 }
 
@@ -318,12 +337,14 @@ export function useClosePosition() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, symbol }: { id: string; symbol: string }) => {
-      await api.post(`/strategies/close-position?id=${id}&symbol=${encodeURIComponent(symbol)}`);
+      assertOk(
+        await api.post(`/strategies/close-position?id=${id}&symbol=${encodeURIComponent(symbol)}`),
+        "Failed to close position"
+      );
     },
-    onSuccess: (_, { id }) => {
-      qc.invalidateQueries({ queryKey: KEYS.holdings(id) });
-      qc.invalidateQueries({ queryKey: KEYS.portfolio(id) });
-    },
+    // A close records its own cycle, including when it only partly fills or
+    // returns an ambiguous outcome. Refresh the audit trail as well as balances.
+    onSettled: (_, __, { id }) => qc.invalidateQueries({ queryKey: KEYS.detail(id) }),
   });
 }
 
@@ -339,11 +360,14 @@ export function useUpdatePrompt() {
       prompt: string;
       note?: string;
     }) => {
-      await api.post("/strategies/update-prompt", {
-        id,
-        prompt,
-        note: note || "manual edit",
-      });
+      assertOk(
+        await api.post("/strategies/update-prompt", {
+          id,
+          prompt,
+          note: note || "manual edit",
+        }),
+        "Failed to update prompt"
+      );
     },
     onSuccess: (_, { id }) => {
       qc.invalidateQueries({
