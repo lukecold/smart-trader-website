@@ -29,6 +29,9 @@ const RELATION_STYLE: Record<StrategyRelation, string> = {
   "follow+copytrade": "bg-teal-500/10 text-teal-300",
 };
 
+// showError surfaces a refused stop/delete/restart (the API's reason) to the user.
+const showError = (e: unknown) => window.alert((e as Error).message);
+
 export function Dashboard() {
   const { isAuthenticated } = useAuthStore();
   const { open } = useAuthModalStore();
@@ -109,16 +112,18 @@ export function Dashboard() {
               <OwnCard
                 key={s.strategyId}
                 strategy={s}
-                onStop={() => withAuth(() => stopMutation.mutate(s.strategyId))}
+                onStop={() =>
+                  withAuth(() => stopMutation.mutate(s.strategyId, { onError: showError }))
+                }
                 onDelete={() =>
                   withAuth(() => {
                     if (confirm("Delete this strategy?")) {
-                      deleteMutation.mutate(s.strategyId);
+                      deleteMutation.mutate(s.strategyId, { onError: showError });
                     }
                   })
                 }
                 onRestart={() =>
-                  withAuth(() => restartMutation.mutate(s.strategyId))
+                  withAuth(() => restartMutation.mutate(s.strategyId, { onError: showError }))
                 }
               />
             ) : (

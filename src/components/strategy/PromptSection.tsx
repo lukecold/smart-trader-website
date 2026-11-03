@@ -41,7 +41,10 @@ export function PromptSection({ id, currentPrompt }: Props) {
     withAuth(() => {
       updatePrompt.mutate(
         { id, prompt: editText.trim(), note: editNote || "manual edit" },
-        { onSuccess: () => setMode("view") }
+        {
+          onSuccess: () => setMode("view"),
+          onError: (e) => window.alert((e as Error).message),
+        }
       );
     });
   };
