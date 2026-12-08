@@ -228,7 +228,6 @@ export interface CreateStrategyInput {
   llm_model_config: {
     provider: string;
     model_id: string;
-    api_key?: string;
   };
   exchange_config: {
     exchange_id?: string;
