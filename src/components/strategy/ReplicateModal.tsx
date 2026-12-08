@@ -83,7 +83,6 @@ export function ReplicateModal({
   const [name, setName] = useState(`${strategyName} (copy)`);
   const [provider, setProvider] = useState("deepseek");
   const [modelId, setModelId] = useState("");
-  const [apiKey, setApiKey] = useState("");
   const [exchangeId, setExchangeId] = useState("binance");
   const [marketType, setMarketType] = useState("swap");
   const [symbols, setSymbols] = useState<string[]>([]);
@@ -204,9 +203,11 @@ export function ReplicateModal({
 
   const providerChanged =
     config?.modelProvider != null && provider !== config.modelProvider;
-  // A blank key only works when the server has one for the new provider —
-  // otherwise the backend rejects the replicate call (no key to fall back to).
-  const keyRequired = providerChanged && serverKeyConfigured === false;
+  // Strategies run on the platform's LLM key: an LLM-driven replica cannot be made
+  // on a provider the platform has no key for (the backend refuses it). An
+  // autopilot strategy never calls the LLM.
+  const providerUnavailable =
+    serverKeyConfigured === false && !config?.autopilotEnabled;
 
   // --- Advanced-change detection (source snapshot = the loaded config) ---
   const sourceDecideSeconds =
@@ -280,7 +281,7 @@ export function ReplicateModal({
   const valid =
     name.trim() !== "" &&
     modelId.trim() !== "" &&
-    (!keyRequired || apiKey.trim() !== "") &&
+    !providerUnavailable &&
     symbols.length > 0 &&
     advancedValid &&
     notifError === "" &&
@@ -297,7 +298,6 @@ export function ReplicateModal({
         strategy_name: name.trim(),
         provider,
         model_id: modelId.trim(),
-        api_key: apiKey.trim() || undefined,
         trading_mode: isCrypto && !isHyperliquid ? tradingMode : "live",
         initial_capital:
           isCrypto &&
@@ -567,38 +567,11 @@ export function ReplicateModal({
               </div>
             </div>
 
-            {/* LLM API key — only meaningful when the provider changed; required
-                unless the server has a key configured for the new provider */}
-            {providerChanged && (
-              <div className="mt-3">
-                <label className={labelCls}>
-                  {LLM_PROVIDERS.find((p) => p.value === provider)?.label} API key
-                  {serverKeyConfigured ? " (optional)" : ""}
-                </label>
-                <input
-                  type="password"
-                  autoComplete="off"
-                  value={apiKey}
-                  onChange={(e) => setApiKey(e.target.value)}
-                  placeholder={
-                    serverKeyConfigured === false
-                      ? "Required — no server-configured key for this provider"
-                      : "Leave blank to use the server-configured key"
-                  }
-                  className="w-full bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 text-white text-xs outline-none focus:border-blue-500"
-                />
-                <p className="mt-1 text-xs text-gray-600">
-                  The source strategy&apos;s key belongs to the old provider and
-                  is not carried over.
-                </p>
-                {serverKeyConfigured === false && (
-                  <p className="mt-1 text-xs text-amber-400/90">
-                    The server has no{" "}
-                    {LLM_PROVIDERS.find((p) => p.value === provider)?.label} key
-                    configured, so a key is required here.
-                  </p>
-                )}
-              </div>
+            {providerUnavailable && (
+              <p className="mt-3 text-xs text-amber-400/90">
+                {LLM_PROVIDERS.find((p) => p.value === provider)?.label} is not
+                available on this platform yet. Choose another provider.
+              </p>
             )}
 
             {/* Advanced options */}

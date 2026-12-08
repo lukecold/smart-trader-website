@@ -1,6 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { useCreateStrategy, usePrompts, useFetchBalance, useProviderModels } from "@/api/strategies";
+import {
+  useCreateStrategy,
+  usePrompts,
+  useFetchBalance,
+  useProviderModels,
+  useProviderServerKeyConfigured,
+} from "@/api/strategies";
 import { useAuthGuard } from "@/hooks/useAuthGuard";
 import type { CandleConfig, CreateStrategyInput } from "@/types/strategy";
 import { LLM_PROVIDERS, MODEL_PRESETS } from "@/lib/models";
@@ -44,7 +50,6 @@ export function CreateStrategy() {
     strategyType: "PromptBasedStrategy",
     provider: "deepseek",
     modelId: MODEL_PRESETS.deepseek[0],
-    apiKey: "",
     exchangeId: "binance",
     exchangeApiKey: "",
     exchangeSecretKey: "",
@@ -176,7 +181,6 @@ export function CreateStrategy() {
       llm_model_config: {
         provider: form.provider,
         model_id: form.modelId,
-        api_key: form.apiKey || undefined,
       },
       exchange_config: {
         exchange_id: form.exchangeId || undefined,
@@ -229,6 +233,11 @@ export function CreateStrategy() {
 
   const update = (field: string, value: string | number | boolean) =>
     setForm((prev) => ({ ...prev, [field]: value }));
+
+  // Strategies run on the platform's LLM key: an LLM-driven one cannot be created
+  // on a provider the platform has no key for. Autopilot never calls the LLM.
+  const { data: serverKeyConfigured } = useProviderServerKeyConfigured(form.provider);
+  const providerUnavailable = !form.autopilot && serverKeyConfigured === false;
 
   // Broker → asset class. Crypto keeps the virtual/live toggle; equity brokers always
   // run "live" (real broker API to a paper account by default) and have no crypto
@@ -425,14 +434,6 @@ export function CreateStrategy() {
                 <option key={m} value={m} />
               ))}
             </datalist>
-          </Field>
-          <Field label="API Key">
-            <input
-              type="password"
-              value={form.apiKey}
-              onChange={(e) => update("apiKey", e.target.value)}
-              placeholder="sk-..."
-            />
           </Field>
         </Section>
         )}
@@ -809,12 +810,19 @@ export function CreateStrategy() {
         </Section>
         )}
 
+        {providerUnavailable && (
+          <p className="mb-3 text-sm text-amber-400/90">
+            {LLM_PROVIDERS.find((p) => p.value === form.provider)?.label ?? form.provider} is
+            not available on this platform yet. Choose another provider.
+          </p>
+        )}
+
         <div className="flex gap-3">
           {isCrypto && !isHyperliquid && !form.autopilot && (
             <button
               type="button"
               onClick={handleBacktestFirst}
-              disabled={symbols.length === 0}
+              disabled={symbols.length === 0 || providerUnavailable}
               className="flex-1 py-3 bg-gray-700 text-gray-200 rounded-lg hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition-colors"
             >
               Backtest First
@@ -822,7 +830,7 @@ export function CreateStrategy() {
           )}
           <button
             type="submit"
-            disabled={createMutation.isPending || symbols.length === 0}
+            disabled={createMutation.isPending || symbols.length === 0 || providerUnavailable}
             className="flex-1 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition-colors"
           >
             {createMutation.isPending ? "Creating..." : "Launch →"}
@@ -856,7 +864,6 @@ export function CreateStrategy() {
               maxPositions: form.maxPositions,
               llmProvider: form.provider,
               llmModelId: form.modelId,
-              llmApiKey: form.apiKey || undefined,
             }}
             onLaunchPaper={(promptText) =>
               withAuth(() => doCreate({ tradingMode: "virtual", promptText }))

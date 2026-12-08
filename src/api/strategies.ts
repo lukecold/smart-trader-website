@@ -106,13 +106,16 @@ export function useStrategyDetail(id: string) {
   });
 }
 
+// The signed-in user's own prompt templates (the endpoint needs a session).
 export function usePrompts() {
+  const signedIn = useAuthStore((s) => s.isAuthenticated);
   return useQuery({
     queryKey: KEYS.prompts,
     queryFn: async () => {
       const res = await api.get<Prompt[]>("/strategies/prompts/");
       return res.data;
     },
+    enabled: signedIn,
   });
 }
 
@@ -146,7 +149,6 @@ export interface ReplicateStrategyInput {
   strategy_name?: string;
   provider?: string;
   model_id?: string;
-  api_key?: string;
   trading_mode?: "live" | "virtual";
   initial_capital?: number;
   // Broker switch + Binance market type ("swap" | "spot").
@@ -383,8 +385,8 @@ export function useUpdatePrompt() {
 interface ProviderModelsResponse {
   provider: string;
   models: string[];
-  // True when the server holds an env API key for the provider; then a blank
-  // user key falls back to the server key. When false, a key must be entered.
+  // True when the platform has an LLM key for the provider. Strategies run on the
+  // platform's key, so an LLM-driven one can only use a provider that has one.
   serverKeyConfigured: boolean;
 }
 
@@ -412,7 +414,7 @@ export function useProviderModels(provider: string) {
   });
 }
 
-// Whether the server has an env API key configured for the provider. Shares the
+// Whether the platform has an LLM key for the provider. Shares the
 // ["models", provider] query with useProviderModels, so it adds no extra fetch.
 export function useProviderServerKeyConfigured(provider: string) {
   return useQuery({
@@ -725,8 +727,6 @@ export interface StrategyConfigView {
   symbolsWildcard: boolean | null;
   // Candle configs as persisted (replicate prefill; not editable via update-config).
   candleConfigs: CandleConfig[] | null;
-  // First characters + **** ("" when unset) — enough to recognize the key.
-  llmApiKeyMasked: string;
   // Explicit per-strategy notifications; null = the strategy does not notify.
   notification: NotificationConfigView | null;
   // read-only structural + rules
@@ -756,8 +756,6 @@ export interface UpdateStrategyConfigInput {
   decide_interval_seconds?: number;
   model_id?: string;
   model_provider?: string;
-  // LLM api key — sent only when the owner types a new one (never echoed back).
-  api_key?: string;
   // Trade-notification channel; {channel:""} explicitly disables notifications.
   notification?: {
     channel: string;

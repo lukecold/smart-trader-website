@@ -20,7 +20,6 @@ export interface StandaloneBacktestConfig {
   maxPositions: number;
   llmProvider: string;
   llmModelId: string;
-  llmApiKey?: string;
 }
 
 interface Props {
@@ -104,7 +103,6 @@ export function StandaloneBacktestPanel({ config, onLaunchPaper, onLaunchLive }:
           symbols: config.symbols,
           llm_provider: config.llmProvider,
           llm_model_id: config.llmModelId,
-          llm_api_key: config.llmApiKey || undefined,
           max_leverage: config.maxLeverage,
           max_positions: config.maxPositions,
           initial_capital: config.initialCapital,

@@ -8,12 +8,12 @@ import {
 import { MODEL_PRESETS } from "@/lib/models";
 
 // Owner-only strategy settings: decision frequency, max leverage, LLM
-// provider/model + api key, and the trade-notification channel (Discord /
-// Slack / off). Read-only by default; the ✎ Edit button reveals the form.
-// Saved edits hot-apply to the live strategy (no restart): cadence on the
-// loop's next tick, model/key on the next LLM cycle, leverage immediately.
-// Secret fields (LLM key, Slack token) are write-only — the server shows them
-// masked; the Discord webhook is the owner's own channel URL and is shown.
+// provider/model, and the trade-notification channel (Discord / Slack / off).
+// Read-only by default; the ✎ Edit button reveals the form. Saved edits
+// hot-apply to the live strategy (no restart): cadence on the loop's next
+// tick, model on the next LLM cycle, leverage immediately. The Slack token is
+// write-only — the server shows it masked; the Discord webhook is the owner's
+// own channel URL and is shown.
 
 // Decision-interval unit → seconds (mirrors the create page).
 const INTERVAL_UNITS: Record<string, { label: string; seconds: number }> = {
@@ -56,7 +56,6 @@ export function SettingsSection({ id }: { id: string }) {
   const [provider, setProvider] = useState("");
   const [model, setModel] = useState("");
   const [customModel, setCustomModel] = useState(false);
-  const [apiKey, setApiKey] = useState("");
   const [notifChannel, setNotifChannel] = useState("");
   const [notifWebhook, setNotifWebhook] = useState("");
   const [notifToken, setNotifToken] = useState("");
@@ -84,7 +83,6 @@ export function SettingsSection({ id }: { id: string }) {
     setProvider(cfg.modelProvider ?? "deepseek");
     setModel(cfg.modelId ?? "");
     setCustomModel(false);
-    setApiKey("");
     setNotifChannel(notif?.channel ?? "");
     setNotifWebhook(notif?.webhookUrl ?? "");
     setNotifToken("");
@@ -114,8 +112,6 @@ export function SettingsSection({ id }: { id: string }) {
     if (lev !== cfg.maxLeverage) input.max_leverage = lev;
     if (provider !== cfg.modelProvider) input.model_provider = provider;
     if (model.trim() !== cfg.modelId) input.model_id = model.trim();
-    // The LLM key is write-only: send it only when the owner typed a new one.
-    if (apiKey.trim()) input.api_key = apiKey.trim();
 
     // Autopilot (deterministic, no-LLM) toggle + per-trade risk %.
     const apRisk = Number(autopilotRisk) / 100;
@@ -175,7 +171,6 @@ export function SettingsSection({ id }: { id: string }) {
           <ROStat label="Max leverage" value={cfg.maxLeverage != null ? `${cfg.maxLeverage}x` : "-"} />
           <ROStat label="LLM provider" value={cfg.autopilotEnabled ? "— (unused)" : cfg.modelProvider || "-"} />
           <ROStat label="Model" value={cfg.autopilotEnabled ? "— (unused)" : cfg.modelId || "-"} />
-          <ROStat label="LLM API key" value={cfg.autopilotEnabled ? "— (unused)" : cfg.llmApiKeyMasked || "not set"} />
           <ROStat
             label="Autopilot (no LLM)"
             value={
@@ -339,25 +334,6 @@ export function SettingsSection({ id }: { id: string }) {
                 daily-trend entries with entry gates, engine-owned exits — the LLM is not called
               </span>
             </div>
-
-            {!autopilot && (
-              <label className="block">
-                <span className="text-xs text-gray-500">LLM API key</span>
-                <input
-                  type="password"
-                  autoComplete="off"
-                  value={apiKey}
-                  onChange={(e) => setApiKey(e.target.value)}
-                  placeholder={
-                    cfg.llmApiKeyMasked ? `${cfg.llmApiKeyMasked} — type to replace` : "not set — type to configure"
-                  }
-                  className={`mt-1 w-full ${inputCls}`}
-                />
-                <span className="text-[11px] text-gray-600 mt-1 block">
-                  write-only — the stored key is never shown in full
-                </span>
-              </label>
-            )}
 
             {/* Trade notifications: explicit per-strategy channel. No channel = off. */}
             <div className="block md:col-span-2">
