@@ -14,6 +14,7 @@ import {
   useRenameStrategy,
   useDeleteStrategy,
 } from "@/api/strategies";
+import { assertStream, streamHeaders } from "@/api/client";
 import { formatCurrency, formatPct, formatNumber, cn } from "@/lib/utils";
 import { PromptSection, InlineDiff, SplitDiff } from "@/components/strategy/PromptSection";
 import { BacktestSection } from "@/components/strategy/BacktestSection";
@@ -992,14 +993,14 @@ function ChatSection({ id }: { id: string }) {
       try {
         const res = await fetch("/api/v1/strategies/chat", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: streamHeaders(),
           body: JSON.stringify({ id, message: messageWithCtx, history }),
           signal: abort.signal,
         });
 
-        if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+        await assertStream(res);
 
-        const reader = res.body.getReader();
+        const reader = res.body!.getReader();
         const decoder = new TextDecoder();
         let buf = "";
         let fullContent = "";
