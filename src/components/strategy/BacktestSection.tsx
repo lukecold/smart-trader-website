@@ -1,5 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { formatCurrency, formatPct, formatNumber, cn } from "@/lib/utils";
+import { assertStream, streamHeaders } from "@/api/client";
 import type { BacktestPoint, BacktestTrade, BacktestSummary } from "@/types/strategy";
 import {
   AreaChart,
@@ -90,7 +91,7 @@ export function BacktestSection({ id, currentPrompt }: Props) {
     try {
       const res = await fetch("/api/v1/strategies/backtest", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: streamHeaders(),
         body: JSON.stringify({
           id,
           prompt_text: promptText || undefined,
@@ -102,12 +103,9 @@ export function BacktestSection({ id, currentPrompt }: Props) {
         signal: abort.signal,
       });
 
-      if (!res.ok || !res.body) {
-        const body = await res.json().catch(() => null);
-        throw new Error(body?.msg || `HTTP ${res.status}`);
-      }
+      await assertStream(res);
 
-      const reader = res.body.getReader();
+      const reader = res.body!.getReader();
       const decoder = new TextDecoder();
       let buf = "";
 

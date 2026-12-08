@@ -61,6 +61,30 @@ async function request<T>(
   return camelizeKeys(json) as ApiResponse<T>;
 }
 
+// Headers for a streaming (SSE) request sent with fetch directly: JSON content type
+// plus the session token, which chat and backtests need.
+export function streamHeaders(): Record<string, string> {
+  const { sessionToken } = useAuthStore.getState();
+  return {
+    "Content-Type": "application/json",
+    ...(sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {}),
+  };
+}
+
+// Throws the server's reason when a streaming request was refused instead of
+// answered with a stream. A refusal arrives as a JSON envelope ({code, msg}), with
+// HTTP 401 for a missing session and HTTP 200 otherwise.
+export async function assertStream(res: Response): Promise<void> {
+  if (res.status === 401) {
+    useAuthStore.getState().clearAuth();
+    throw new Error("Please sign in again");
+  }
+  const isJson = (res.headers.get("content-type") ?? "").includes("application/json");
+  if (res.ok && res.body && !isJson) return;
+  const body = await res.json().catch(() => null);
+  throw new Error(body?.msg || `HTTP ${res.status}`);
+}
+
 export const api = {
   get: <T>(path: string) => request<T>(path),
 
