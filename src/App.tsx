@@ -3,6 +3,7 @@ import { Layout } from "@/components/layout/Layout";
 import { Dashboard } from "@/routes/index";
 import { Leaderboard } from "@/routes/leaderboard";
 import { RedactedStrategyView } from "@/routes/view/[id]";
+import { Billing } from "@/routes/billing";
 import { StrategyDetail } from "@/routes/strategy/[id]";
 import { CreateStrategy } from "@/routes/strategy/create";
 import { useAuthStore } from "@/stores/auth";
@@ -27,6 +28,7 @@ export default function App() {
         <Route index element={<Home />} />
         <Route path="/leaderboard" element={<Leaderboard />} />
         <Route path="/view/:id" element={<RedactedStrategyView />} />
+        <Route path="/billing" element={<Billing />} />
         <Route path="/strategy/create" element={<CreateStrategy />} />
         <Route path="/strategy/:id" element={<StrategyDetail />} />
         <Route path="*" element={<Navigate to="/" replace />} />

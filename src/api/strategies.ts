@@ -608,6 +608,7 @@ export interface CopyTradeInput {
   onConstraint?: "skip" | "partial";
   apiKey?: string;
   apiSecret?: string;
+  expectedFeeRatePct?: number;
 }
 
 export function useCopyTrade() {
@@ -625,11 +626,16 @@ export function useCopyTrade() {
           // encrypted vault and never echoes or stores them in plaintext.
           api_key: input.apiKey,
           api_secret: input.apiSecret,
+          // The fee the dialog showed: the backend refuses the request when the
+          // owner has changed it since.
+          expected_fee_rate_pct: input.expectedFeeRatePct,
         }
       );
+      assertOk(res, "Failed to start copy-trading");
       return res.data;
     },
     onSuccess: (_, { id }) => invalidateSocial(qc, id),
+    onError: (err) => alert((err as Error).message),
   });
 }
 
@@ -637,9 +643,17 @@ export function useStopCopyTrade() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      await api.delete(`/strategies/copy-trade?strategy_id=${id}`);
+      // A stop that failed leaves the copy-trade running: it must not look stopped.
+      assertOk(
+        await api.delete(`/strategies/copy-trade?strategy_id=${id}`),
+        "Failed to stop copy-trading"
+      );
     },
-    onSuccess: (_, id) => invalidateSocial(qc, id),
+    onSuccess: (_, id) => {
+      invalidateSocial(qc, id);
+      qc.invalidateQueries({ queryKey: ["fee-statements"] });
+    },
+    onError: (err) => alert((err as Error).message),
   });
 }
 
@@ -651,6 +665,82 @@ export function useSetVisibility() {
         strategy_id: id,
         public: isPublic,
       });
+    },
+    onSuccess: (_, { id }) => invalidateSocial(qc, id),
+  });
+}
+
+// --- Copy-trade fees ---
+
+// One period's statement of what a copy-trader owes a strategy's owner. Amounts
+// are in the account currency of the follower's fills. Money moves outside the
+// platform: the owner marks a statement paid.
+export interface FeeStatement {
+  id: number;
+  strategyId: string;
+  strategyName: string;
+  periodStart: number; // ms
+  periodEnd: number; // ms
+  realizedPnl: number; // in the period, before trading fees
+  tradingFees: number;
+  cumulativeNet: number; // all periods up to periodEnd
+  highWaterBefore: number;
+  billableProfit: number;
+  feeRatePct: number;
+  feeDue: number;
+  status: "settled" | "issued" | "overdue" | "paid";
+  issuedAt: number;
+  dueAt: number | null;
+  paidAt: number | null;
+  // Only on statements the caller owes: who to pay.
+  ownerEmail?: string;
+  // Only on statements issued for the caller's own strategies:
+  followerEmail?: string;
+  platformSharePct?: number;
+  platformShare?: number;
+  ownerShare?: number;
+}
+
+export interface FeeStatements {
+  owed: FeeStatement[]; // as a copy-trader
+  earned: FeeStatement[]; // as a strategy owner
+}
+
+export function useFeeStatements() {
+  const signedIn = useAuthStore((s) => s.isAuthenticated);
+  return useQuery({
+    queryKey: ["fee-statements"],
+    queryFn: async () => {
+      const res = await api.get<FeeStatements>("/strategies/copy-fee/statements");
+      assertOk(res, "Failed to load fee statements");
+      return res.data;
+    },
+    enabled: signedIn,
+  });
+}
+
+export function useMarkStatementPaid() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: number) => {
+      assertOk(
+        await api.post("/strategies/copy-fee/statements/paid", { id }),
+        "Failed to mark the statement paid"
+      );
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["fee-statements"] }),
+  });
+}
+
+// The owner's copy-fee rate (1–10%). It applies to copy-trades started from now on.
+export function useSetCopyFee() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, ratePct }: { id: string; ratePct: number }) => {
+      assertOk(
+        await api.post("/strategies/copy-fee", { strategy_id: id, rate_pct: ratePct }),
+        "Failed to set the copy-trade fee"
+      );
     },
     onSuccess: (_, { id }) => invalidateSocial(qc, id),
   });

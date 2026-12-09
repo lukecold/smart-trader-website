@@ -100,6 +100,7 @@ export function Leaderboard() {
             copyTradeTarget.strategyName ||
             copyTradeTarget.strategyId.slice(0, 20)
           }
+          feeRatePct={copyTradeTarget.copyFeeRatePct}
           onCancel={() => setCopyTradeTarget(null)}
           onConfirm={(p) => {
             copyTradeMutation.mutate(
@@ -198,6 +199,10 @@ function LeaderboardRow({
             {formatPct(s.rangeReturnPct)}
           </div>
           <div className="text-xs text-gray-500">range return</div>
+        </div>
+        <div className="text-right hidden sm:block">
+          <div className="text-sm font-semibold text-gray-300">{s.copyFeeRatePct}%</div>
+          <div className="text-xs text-gray-500">copy fee</div>
         </div>
       </div>
 

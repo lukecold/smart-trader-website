@@ -162,6 +162,8 @@ export interface DashboardItem {
   totalPnl?: number | null;
   // Present when you copy-trade it
   copyTradeAllocation?: number | null;
+  // Share of a copy-trader's profit the owner charges, in percent.
+  copyFeeRatePct: number;
 }
 
 export interface DashboardResponse {
@@ -190,6 +192,8 @@ export interface LeaderboardItem {
   sparkline: number[] | null; // downsampled %-return series over the selected window
   isFollowing: boolean;
   isCopyTrading: boolean;
+  // Share of a copy-trader's profit the owner charges, in percent.
+  copyFeeRatePct: number;
 }
 
 export interface LeaderboardResponse {
@@ -219,6 +223,8 @@ export interface RedactedView {
   isOwner: boolean;
   isFollowing: boolean;
   isCopyTrading: boolean;
+  // Share of a copy-trader's profit the owner charges, in percent.
+  copyFeeRatePct: number;
   totalPnlPct: number | null;
   performance: PerfPoint[];
   positions: RedactedPosition[];

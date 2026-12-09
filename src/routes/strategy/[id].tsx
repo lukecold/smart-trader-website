@@ -23,6 +23,7 @@ import { diffLines } from "diff";
 import { useAuthGuard } from "@/hooks/useAuthGuard";
 import { useAuthStore } from "@/stores/auth";
 import { VisibilityToggle } from "@/components/strategy/VisibilityToggle";
+import { CopyFeeSetting } from "@/components/strategy/CopyFeeSetting";
 import { ReplicateModal } from "@/components/strategy/ReplicateModal";
 import { SettingsSection } from "@/components/strategy/SettingsSection";
 import { TradingRulesSection } from "@/components/strategy/TradingRulesSection";
@@ -477,6 +478,7 @@ function OverviewSection({ id }: { id: string }) {
         )}
         <div className="ml-auto">
           <VisibilityToggle id={id} />
+          <CopyFeeSetting id={id} />
         </div>
       </div>
 
