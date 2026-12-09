@@ -47,7 +47,10 @@ export function Billing() {
           makes a follower, net of trading fees. A statement is issued every 30 days from
           the start of a copy-trade and when it ends, only on profit above the
           follower&apos;s previous high. It is settled between the two directly; one left
-          unpaid for 7 days stops the copy-trade.
+          unpaid for 7 days stops the copy-trade. A <span className="text-green-400">✓</span> next
+          to a fee means every order on record for that copy-trade was checked against the
+          exchange&apos;s own trades; a <span className="text-amber-400">~</span> means some
+          could not be. Hover the mark for what a statement rests on.
         </p>
       </div>
 
@@ -73,6 +76,16 @@ export function Billing() {
       </section>
     </div>
   );
+}
+
+// reconciledNote says what a statement's result rests on: orders checked against
+// the exchange or left as recorded, and positions settled without an order.
+function reconciledNote(st: FeeStatement): string {
+  const orders = st.reconciled
+    ? "Every order on record for this copy-trade up to the end of the period was checked against the exchange's own trades."
+    : "At least one order could not be confirmed with the exchange, or its fee could not be taken from it: it is billed as recorded.";
+  if (!st.settledPnl) return orders;
+  return `${orders} ${formatCurrency(st.settledPnl)} of the result is no order: positions still open when the copy-trade ended, settled at the strategy's price.`;
 }
 
 function StatementTable({
@@ -119,8 +132,14 @@ function StatementTable({
               </td>
               <td className="px-3 py-2 text-right">{formatCurrency(st.billableProfit)}</td>
               <td className="px-3 py-2 text-right">{st.feeRatePct}%</td>
-              <td className="px-3 py-2 text-right font-semibold text-white">
+              <td className="px-3 py-2 text-right font-semibold text-white whitespace-nowrap">
                 {formatCurrency(st.feeDue)}
+                <span
+                  className={cn("ml-1.5 text-xs font-normal", st.reconciled ? "text-green-400" : "text-amber-400")}
+                  title={reconciledNote(st)}
+                >
+                  {st.reconciled ? "✓" : "~"}
+                </span>
               </td>
               {owner && (
                 <td className="px-3 py-2 text-right">{formatCurrency(st.platformShare ?? 0)}</td>
