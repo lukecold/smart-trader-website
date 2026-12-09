@@ -212,14 +212,14 @@ function LeaderboardRow({
             onClick={stop(onUnfollow)}
             className="text-xs px-3 py-1.5 rounded-lg bg-purple-500/20 text-purple-300 hover:bg-purple-500/30 transition-colors"
           >
-            Following
+            Watching
           </button>
         ) : (
           <button
             onClick={stop(onFollow)}
             className="text-xs px-3 py-1.5 rounded-lg bg-gray-700 text-gray-300 hover:bg-gray-600 transition-colors"
           >
-            Follow
+            Watch
           </button>
         )}
         {s.isCopyTrading ? (

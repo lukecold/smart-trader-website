@@ -581,6 +581,36 @@ function invalidateSocial(qc: ReturnType<typeof useQueryClient>, id?: string) {
   if (id) qc.invalidateQueries({ queryKey: KEYS.redacted(id) });
 }
 
+export interface InstanceInput {
+  sourceStrategyId: string;
+  strategyName: string;
+  initialCapital: number;
+  // true: stay on the strategy as it is now; false: follow its owner's changes.
+  pinned: boolean;
+}
+
+// Starts an instance of another owner's public strategy: a paper strategy of the
+// caller's own that trades by it. Resolves to the new strategy's id.
+export function useCreateInstance() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: InstanceInput) => {
+      const res = await api.post<{ strategy_id: string }>("/strategies/instances", {
+        source_strategy_id: input.sourceStrategyId,
+        strategy_name: input.strategyName,
+        initial_capital: input.initialCapital,
+        pinned: input.pinned,
+      });
+      assertOk(res, "Failed to start the strategy");
+      return res.data.strategy_id;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: KEYS.list });
+      invalidateSocial(qc);
+    },
+  });
+}
+
 export function useFollow() {
   const qc = useQueryClient();
   return useMutation({
