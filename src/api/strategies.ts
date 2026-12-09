@@ -682,12 +682,20 @@ export interface FeeStatement {
   periodStart: number; // ms
   periodEnd: number; // ms
   realizedPnl: number; // in the period, before trading fees
+  // The part of realizedPnl that is no order: positions settled at the
+  // strategy's price as the copy-trade ended.
+  settledPnl: number;
   tradingFees: number;
   cumulativeNet: number; // all periods up to periodEnd
   highWaterBefore: number;
   billableProfit: number;
   feeRatePct: number;
   feeDue: number;
+  // Whether every live order on record for the copy-trade up to periodEnd was
+  // checked against the exchange's own trades, fee included, before the
+  // statement was issued. Earlier copy-trades of the same strategy, whose
+  // result the cumulative figures include, are not covered.
+  reconciled: boolean;
   status: "settled" | "issued" | "overdue" | "paid";
   issuedAt: number;
   dueAt: number | null;
