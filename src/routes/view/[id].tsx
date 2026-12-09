@@ -1,15 +1,17 @@
 import { useMemo, useState } from "react";
-import { useParams, useSearchParams, Link } from "react-router-dom";
+import { useParams, useSearchParams, useNavigate, Link } from "react-router-dom";
 import {
   useRedactedView,
   useFollow,
   useUnfollow,
   useCopyTrade,
   useStopCopyTrade,
+  useCreateInstance,
 } from "@/api/strategies";
 import { formatPct, cn } from "@/lib/utils";
 import { useAuthGuard } from "@/hooks/useAuthGuard";
 import { CopyTradeModal } from "@/components/strategy/CopyTradeModal";
+import { RunInstanceModal } from "@/components/strategy/RunInstanceModal";
 import { RangeSelector } from "@/components/strategy/RangeSelector";
 import {
   RANGE_PARAM,
@@ -102,7 +104,10 @@ function Header({ view: v, id }: { view: RedactedView; id: string }) {
   const unfollowMutation = useUnfollow();
   const copyTradeMutation = useCopyTrade();
   const uncopyTradeMutation = useStopCopyTrade();
+  const createInstance = useCreateInstance();
+  const navigate = useNavigate();
   const [showCopyModal, setShowCopyModal] = useState(false);
+  const [showRunModal, setShowRunModal] = useState(false);
 
   const isRunning = v.status === "running";
   const pctColor =
@@ -171,14 +176,22 @@ function Header({ view: v, id }: { view: RedactedView; id: string }) {
               onClick={() => withAuth(() => unfollowMutation.mutate(id))}
               className="text-sm px-4 py-2 rounded-lg bg-purple-500/20 text-purple-300 hover:bg-purple-500/30 transition-colors"
             >
-              Following
+              Watching
             </button>
           ) : (
             <button
               onClick={() => withAuth(() => followMutation.mutate(id))}
+              className="text-sm px-4 py-2 rounded-lg bg-gray-700 text-gray-200 hover:bg-gray-600 transition-colors"
+            >
+              Watch
+            </button>
+          )}
+          {!v.isOwner && v.public && (
+            <button
+              onClick={() => withAuth(() => setShowRunModal(true))}
               className="text-sm px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-500 transition-colors"
             >
-              Follow
+              Run this strategy
             </button>
           )}
           {v.isCopyTrading ? (
@@ -212,8 +225,26 @@ function Header({ view: v, id }: { view: RedactedView; id: string }) {
           }}
         />
       )}
+      {showRunModal && (
+        <RunInstanceModal
+          name={v.strategyName || v.strategyId.slice(0, 20)}
+          busy={createInstance.isPending}
+          error={createInstance.error ? (createInstance.error as Error).message : null}
+          onCancel={() => {
+            createInstance.reset();
+            setShowRunModal(false);
+          }}
+          onConfirm={(p) =>
+            createInstance.mutate(
+              { sourceStrategyId: id, ...p },
+              { onSuccess: (newId) => navigate(`/strategy/${newId}`) }
+            )
+          }
+        />
+      )}
       <p className="mt-4 text-xs text-gray-500 border-t border-gray-800/60 pt-3">
-        <span className="text-gray-400">Follow</span> bookmarks this strategy so you can track its redacted performance.{" "}
+        <span className="text-gray-400">Watch</span> bookmarks this strategy so you can track its redacted performance.{" "}
+        <span className="text-gray-400">Run this strategy</span> starts a paper strategy of your own that trades by it; its prompt, rules and model are not shown to you.{" "}
         <span className="text-gray-400">Copy-trade</span> replicates its trades with your own capital — it starts in{" "}
         <span className="text-amber-400/80">paper / testnet mode</span>, so no real orders are placed yet.
       </p>

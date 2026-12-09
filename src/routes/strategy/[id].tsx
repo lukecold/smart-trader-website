@@ -41,6 +41,14 @@ import {
 export function StrategyDetail() {
   const { id } = useParams<{ id: string }>();
   if (!id) return null;
+  return <StrategyDetailBody id={id} />;
+}
+
+function StrategyDetailBody({ id }: { id: string }) {
+  // An instance of another owner's strategy shows its results only: what it
+  // runs by (prompt, settings, rules, chat about them, backtests) is not its
+  // owner's to see, and the server refuses those reads.
+  const instance = useIsInstance(id);
 
   return (
     <div className="space-y-6">
@@ -48,13 +56,38 @@ export function StrategyDetail() {
         &larr; Back to Dashboard
       </Link>
       <DetailHeader id={id} />
+      {instance && <InstanceNotice id={id} />}
       <OverviewSection id={id} />
       <PerformanceSection id={id} />
       <HoldingsSection id={id} />
-      <PromptSectionWrapper id={id} />
-      <BacktestSectionWrapper id={id} />
+      {!instance && <PromptSectionWrapper id={id} />}
+      {!instance && <BacktestSectionWrapper id={id} />}
       <TradeHistorySection id={id} />
-      <ChatSection id={id} />
+      {!instance && <ChatSection id={id} />}
+    </div>
+  );
+}
+
+function useIsInstance(id: string) {
+  const { data: perf } = useStrategyPerformance(id);
+  return !!perf?.sourceStrategyId;
+}
+
+function InstanceNotice({ id }: { id: string }) {
+  const { data: perf } = useStrategyPerformance(id);
+  if (!perf?.sourceStrategyId) return null;
+  return (
+    <div className="bg-blue-500/5 border border-blue-500/20 rounded-xl px-4 py-3 text-sm text-gray-300">
+      This strategy runs by{" "}
+      <Link to={`/view/${perf.sourceStrategyId}`} className="text-blue-400 hover:text-blue-300">
+        another owner&apos;s strategy
+      </Link>
+      , on paper.{" "}
+      {perf.pinned
+        ? "It stays on that strategy as it was when you started it."
+        : "It restarts on every change its owner makes."}{" "}
+      The prompt, rules and model are not shown here; your positions, trades and results
+      are.
     </div>
   );
 }
@@ -68,6 +101,7 @@ function DetailHeader({ id }: { id: string }) {
   const rename = useRenameStrategy();
   const del = useDeleteStrategy();
   const navigate = useNavigate();
+  const instance = useIsInstance(id);
   const email = useAuthStore((s) => s.email);
   const isOwner = !!strat?.userId && strat.userId === email;
 
@@ -157,7 +191,7 @@ function DetailHeader({ id }: { id: string }) {
               ✎ Rename
             </button>
           )}
-          {isOwner && (
+          {isOwner && !instance && (
             <button
               onClick={() => setReplicating(true)}
               title="Clone this strategy with a different name, model or trading mode"
@@ -427,6 +461,7 @@ function OverviewSection({ id }: { id: string }) {
   const pushStatus = usePushStatus(id);
   const status = useStrategyStatus(id);
   if (!perf) return null;
+  const instance = !!perf.sourceStrategyId;
 
   const isRunning = status === "running";
 
@@ -476,15 +511,17 @@ function OverviewSection({ id }: { id: string }) {
             degraded
           </span>
         )}
-        <div className="ml-auto">
-          <VisibilityToggle id={id} />
-          <CopyFeeSetting id={id} />
-        </div>
+        {!instance && (
+          <div className="ml-auto">
+            <VisibilityToggle id={id} />
+            <CopyFeeSetting id={id} />
+          </div>
+        )}
       </div>
 
-      <SettingsSection id={id} />
+      {!instance && <SettingsSection id={id} />}
 
-      <TradingRulesSection id={id} />
+      {!instance && <TradingRulesSection id={id} />}
 
       {/* Config row */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">

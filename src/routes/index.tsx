@@ -17,9 +17,9 @@ import type { DashboardItem, StrategyRelation } from "@/types/strategy";
 
 const RELATION_LABEL: Record<StrategyRelation, string> = {
   own: "Yours",
-  follow: "Following",
+  follow: "Watching",
   copytrade: "Copy-trading",
-  "follow+copytrade": "Following + Copy-trading",
+  "follow+copytrade": "Watching + Copy-trading",
 };
 
 const RELATION_STYLE: Record<StrategyRelation, string> = {

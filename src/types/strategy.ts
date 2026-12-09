@@ -57,6 +57,10 @@ export interface StrategyPerformance {
   symbols: string[] | null;
   promptName: string | null;
   prompt: string | null;
+  // Set when the strategy is an instance of another owner's strategy: it runs
+  // by that strategy's content, which is never shown to its own owner.
+  sourceStrategyId?: string;
+  pinned?: boolean;
 }
 
 export interface TradeAction {
