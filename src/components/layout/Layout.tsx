@@ -86,6 +86,13 @@ export function Layout() {
             Leaderboard
           </NavLink>
           <NavLink
+            to="/billing"
+            current={location.pathname === "/billing"}
+            onClick={closeSidebar}
+          >
+            Billing
+          </NavLink>
+          <NavLink
             to="/strategy/create"
             current={location.pathname === "/strategy/create"}
             onClick={closeSidebar}

@@ -1,6 +1,8 @@
 import { useState } from "react";
 
 export interface CopyTradePayload {
+  // The fee the dialog showed, sent back so a changed fee is not accepted unseen.
+  expectedFeeRatePct: number;
   allocation: number;
   mode: "paper" | "live";
   onConstraint: "skip" | "partial";
@@ -14,10 +16,12 @@ export interface CopyTradePayload {
 // an encrypted vault; they are never stored in plaintext or echoed back).
 export function CopyTradeModal({
   name,
+  feeRatePct,
   onCancel,
   onConfirm,
 }: {
   name: string;
+  feeRatePct: number;
   onCancel: () => void;
   onConfirm: (p: CopyTradePayload) => void;
 }) {
@@ -36,6 +40,7 @@ export function CopyTradeModal({
   function submit() {
     if (!valid) return;
     onConfirm({
+      expectedFeeRatePct: feeRatePct,
       allocation,
       mode,
       onConstraint,
@@ -73,6 +78,26 @@ export function CopyTradeModal({
             order size). Small trades will be skipped and surfaced in your copy-trade status.
           </p>
         )}
+
+        {/* Fee terms */}
+        <div className="mt-3 text-xs text-gray-400 bg-gray-800/60 rounded-lg px-3 py-2 space-y-1">
+          <p>
+            The owner charges <span className="font-semibold text-gray-200">{feeRatePct}%</span> of
+            the realized profit live copy-trading makes you, net of trading fees. Paper
+            copy-trading is free.
+          </p>
+          <p>
+            A statement is issued every 30 days from the day you start, and when the
+            copy-trade ends, only on profit above your previous high. Positions still open
+            when it ends are settled at the strategy&apos;s latest price and are yours to
+            manage from then on.
+          </p>
+          <p>
+            You pay the owner directly: the statement shows you who they are, and shows
+            them your email and your result. A statement unpaid for 7 days stops the
+            copy-trade, and you can copy-trade this strategy again once it is paid.
+          </p>
+        </div>
 
         {/* Mode */}
         <div className="mt-4">

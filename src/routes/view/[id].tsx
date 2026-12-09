@@ -201,6 +201,7 @@ function Header({ view: v, id }: { view: RedactedView; id: string }) {
       {showCopyModal && (
         <CopyTradeModal
           name={v.strategyName || v.strategyId.slice(0, 20)}
+          feeRatePct={v.copyFeeRatePct}
           onCancel={() => setShowCopyModal(false)}
           onConfirm={(p) => {
             copyTradeMutation.mutate(
