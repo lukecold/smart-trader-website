@@ -732,6 +732,18 @@ function TradeHistorySection({ id }: { id: string }) {
                           {a.note}
                         </span>
                       )}
+                      {a.orderId && (
+                        <span
+                          className="text-gray-600 font-mono"
+                          title={
+                            a.clientOrderId
+                              ? `Exchange order ${a.orderId}, sent as ${a.clientOrderId}`
+                              : `Exchange order ${a.orderId}`
+                          }
+                        >
+                          #{a.orderId}
+                        </span>
+                      )}
                     </div>
                     {/* Right: price info + P&L */}
                     <div className="flex items-center gap-3 text-xs">
