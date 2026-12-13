@@ -86,6 +86,10 @@ export interface TradeAction {
   // (e.g. "engine_stop_trigger: stop_loss").
   origin?: string;
   note?: string | null;
+  // What to look the order up by at its exchange: the exchange's own id, and
+  // the id the order was sent with. Absent on paper fills and older rows.
+  orderId?: string;
+  clientOrderId?: string;
 }
 
 export interface ComposeCycle {
