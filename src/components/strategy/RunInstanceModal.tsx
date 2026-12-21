@@ -104,7 +104,8 @@ export function RunInstanceModal({
         {live && (
           <>
             <div className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-amber-200/90">
-              Use an account or sub-account kept for this strategy alone. A live strategy
+              Use an account or sub-account kept for this strategy alone, with no open
+              positions: it is not started in an account that holds any. A live strategy
               treats the whole account as its own: it will also act on positions you open
               there by hand.
             </div>
