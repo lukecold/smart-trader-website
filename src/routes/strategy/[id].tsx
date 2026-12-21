@@ -78,9 +78,8 @@ const INSTANCE_STOP_REASON: Record<string, string> = {
   fee_overdue:
     "It was stopped because a fee statement for this strategy is overdue. It can be run live again once the statement is paid.",
   account_unreadable:
-    "It was stopped because its exchange keys stopped working for a day. Its billing has ended, and its last statement follows within a day; then delete it and run the strategy again with working keys.",
-  billing_ended:
-    "It has no billing running, so it cannot trade. Delete it and run the strategy again (while its last statement waits for the exchange, a day at most, it cannot be deleted).",
+    "It was stopped because its exchange keys stopped working for a day. Its billing has ended; delete it and run the strategy again with working keys.",
+  billing_ended: "It has no billing running, so it cannot trade. Delete it and run the strategy again.",
   source_deleted: "It was stopped because the strategy it runs by was deleted.",
 };
 

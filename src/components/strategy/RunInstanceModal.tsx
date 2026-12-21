@@ -104,10 +104,11 @@ export function RunInstanceModal({
         {live && (
           <>
             <div className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-amber-200/90">
-              Use an account or sub-account kept for this strategy alone, with no open
-              positions: it is not started in an account that holds any. A live strategy
-              treats the whole account as its own: it will also act on positions you open
-              there by hand.
+              Use a futures account or sub-account kept for this strategy alone, with no
+              open positions: it is not started in an account that holds any, nor in one
+              that already runs a strategy here. The strategy treats the whole account as
+              its own, and the fee is on the whole account&apos;s result while it runs,
+              trades you make there by hand included.
             </div>
             <label className="block mt-4 text-xs text-gray-500">Binance API key</label>
             <input
@@ -145,14 +146,13 @@ export function RunInstanceModal({
             </p>
             <div className="mt-4 rounded-lg border border-gray-700 bg-gray-800/40 px-3 py-2 text-xs text-gray-300">
               <span className="font-medium text-white">Fee: {feeRatePct}%</span> of the
-              realized profit it makes you, net of trading fees, only on profit above your
-              previous high. A statement is issued every 30 days and when you delete the
-              strategy. A position you close by hand counts as closed at the price you
-              closed it at, from the exchange&apos;s record; one you still hold when you
-              delete the strategy is settled at the market price then. You pay the owner
-              directly. A statement unpaid for 7 days stops the strategy, and you can run
-              it live again once it is paid. If the keys stop working for a day, the
-              strategy is ended and what it holds is settled at the market price.
+              account&apos;s realized profit while the strategy runs, as Binance records it,
+              net of commissions and funding, only on profit above your previous high. A
+              statement is issued every 30 days and when you delete the strategy; a
+              position the account still holds then is settled at Binance&apos;s mark price.
+              You pay the owner directly. A statement unpaid for 7 days stops the
+              strategy, and you can run it live again once it is paid. If the keys stop
+              working for a day, the strategy is ended as of the account&apos;s last read.
             </div>
           </>
         )}
