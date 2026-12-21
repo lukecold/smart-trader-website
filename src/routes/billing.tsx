@@ -43,13 +43,14 @@ export function Billing() {
       <div>
         <h1 className="text-2xl font-bold text-white">Billing</h1>
         <p className="mt-1 text-sm text-gray-400">
-          A strategy&apos;s owner charges a share of the realized profit live copy-trading
-          makes a follower, net of trading fees. A statement is issued every 30 days from
-          the start of a copy-trade and when it ends, only on profit above the
-          follower&apos;s previous high. It is settled between the two directly; one left
-          unpaid for 7 days stops the copy-trade. A <span className="text-green-400">✓</span> next
-          to a fee means every order on record for that copy-trade was checked against the
-          exchange&apos;s own trades; a <span className="text-amber-400">~</span> means some
+          A strategy&apos;s owner charges a share of the realized profit that copy-trading it
+          live, or running it live in your own account, makes you, net of trading fees. A
+          statement is issued every 30 days from the start and when it ends, only on profit
+          above your previous high. It is settled between the two directly; one left unpaid
+          for 7 days stops the copy-trade or the strategy. A{" "}
+          <span className="text-green-400">✓</span> next to a fee means every order on record
+          behind it was checked against the exchange&apos;s own trades; a{" "}
+          <span className="text-amber-400">~</span> means some
           could not be. Hover the mark for what a statement rests on.
         </p>
       </div>
@@ -122,7 +123,12 @@ function StatementTable({
         <tbody className="divide-y divide-gray-800">
           {rows.map((st) => (
             <tr key={st.id} className="text-gray-300">
-              <td className="px-3 py-2">{st.strategyName || st.strategyId.slice(0, 20)}</td>
+              <td className="px-3 py-2">
+                {st.strategyName || st.strategyId.slice(0, 20)}
+                <span className="ml-1.5 text-xs text-gray-500">
+                  {st.kind === "instance" ? "run live" : "copy-trade"}
+                </span>
+              </td>
               <td className="px-3 py-2">{(owner ? st.followerEmail : st.ownerEmail) || "-"}</td>
               <td className="px-3 py-2 whitespace-nowrap">
                 {day(st.periodStart)} – {day(st.periodEnd)}

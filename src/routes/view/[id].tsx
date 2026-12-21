@@ -228,6 +228,8 @@ function Header({ view: v, id }: { view: RedactedView; id: string }) {
       {showRunModal && (
         <RunInstanceModal
           name={v.strategyName || v.strategyId.slice(0, 20)}
+          feeRatePct={v.copyFeeRatePct}
+          liveAvailable={(v.exchangeId ?? "").toLowerCase() === "binance"}
           busy={createInstance.isPending}
           error={createInstance.error ? (createInstance.error as Error).message : null}
           onCancel={() => {
@@ -244,7 +246,7 @@ function Header({ view: v, id }: { view: RedactedView; id: string }) {
       )}
       <p className="mt-4 text-xs text-gray-500 border-t border-gray-800/60 pt-3">
         <span className="text-gray-400">Watch</span> bookmarks this strategy so you can track its redacted performance.{" "}
-        <span className="text-gray-400">Run this strategy</span> starts a paper strategy of your own that trades by it; its prompt, rules and model are not shown to you.{" "}
+        <span className="text-gray-400">Run this strategy</span> starts a strategy of your own that trades by it, on paper or live in your own account; its prompt, rules and model are not shown to you.{" "}
         <span className="text-gray-400">Copy-trade</span> replicates its trades with your own capital — it starts in{" "}
         <span className="text-amber-400/80">paper / testnet mode</span>, so no real orders are placed yet.
       </p>

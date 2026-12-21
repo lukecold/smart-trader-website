@@ -587,6 +587,13 @@ export interface InstanceInput {
   initialCapital: number;
   // true: stay on the strategy as it is now; false: follow its owner's changes.
   pinned: boolean;
+  // Live: trade in the caller's own exchange account, with their own keys (sent
+  // once; the backend seals them and never returns them), for the fee shown.
+  live?: boolean;
+  apiKey?: string;
+  apiSecret?: string;
+  maxLeverage?: number;
+  expectedFeeRatePct?: number;
 }
 
 // Starts an instance of another owner's public strategy: a paper strategy of the
@@ -600,6 +607,17 @@ export function useCreateInstance() {
         strategy_name: input.strategyName,
         initial_capital: input.initialCapital,
         pinned: input.pinned,
+        ...(input.live
+          ? {
+              trading_mode: "live",
+              api_key: input.apiKey,
+              api_secret: input.apiSecret,
+              max_leverage: input.maxLeverage,
+              // The fee the dialog showed: the backend refuses the request when
+              // the owner has changed it since.
+              expected_fee_rate_pct: input.expectedFeeRatePct,
+            }
+          : {}),
       });
       assertOk(res, "Failed to start the strategy");
       return res.data.strategy_id;
@@ -709,6 +727,10 @@ export interface FeeStatement {
   id: number;
   strategyId: string;
   strategyName: string;
+  // "instance": the fee of a strategy run live in the payer's own account by
+  // sourceStrategyId; "": a copy-trade fee.
+  kind?: string;
+  sourceStrategyId?: string;
   periodStart: number; // ms
   periodEnd: number; // ms
   realizedPnl: number; // in the period, before trading fees

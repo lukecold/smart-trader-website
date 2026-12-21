@@ -73,8 +73,20 @@ function useIsInstance(id: string) {
   return !!perf?.sourceStrategyId;
 }
 
+// Why the platform stopped a strategy that runs by another owner's, in words.
+const INSTANCE_STOP_REASON: Record<string, string> = {
+  fee_overdue:
+    "It was stopped because a fee statement for this strategy is overdue. It can be run live again once the statement is paid.",
+  account_unreadable:
+    "It was stopped because its exchange keys stopped working for a day. Its billing has ended; delete it and run the strategy again with working keys.",
+  billing_ended: "It has no billing running, so it cannot trade. Delete it and run the strategy again.",
+  source_deleted: "It was stopped because the strategy it runs by was deleted.",
+};
+
 function InstanceNotice({ id }: { id: string }) {
   const { data: perf } = useStrategyPerformance(id);
+  const { data } = useStrategies();
+  const stopReason = data?.strategies.find((s) => s.strategyId === id)?.stopReason ?? "";
   if (!perf?.sourceStrategyId) return null;
   return (
     <div className="bg-blue-500/5 border border-blue-500/20 rounded-xl px-4 py-3 text-sm text-gray-300">
@@ -82,12 +94,15 @@ function InstanceNotice({ id }: { id: string }) {
       <Link to={`/view/${perf.sourceStrategyId}`} className="text-blue-400 hover:text-blue-300">
         another owner&apos;s strategy
       </Link>
-      , on paper.{" "}
+      {perf.tradingMode === "live" ? ", live in your own account, for a fee" : ", on paper"}.{" "}
       {perf.pinned
         ? "It stays on that strategy as it was when you started it."
         : "It restarts on every change its owner makes."}{" "}
       The prompt, rules and model are not shown here; your positions, trades and results
       are.
+      {INSTANCE_STOP_REASON[stopReason] && (
+        <p className="mt-2 text-amber-300">{INSTANCE_STOP_REASON[stopReason]}</p>
+      )}
     </div>
   );
 }
